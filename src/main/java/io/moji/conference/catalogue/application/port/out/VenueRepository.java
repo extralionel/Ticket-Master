@@ -1,5 +1,7 @@
 package io.moji.conference.catalogue.application.port.out;
 
-public interface VenueRepository {
+import io.moji.conference.catalogue.domain.Venue;
 
+public interface VenueRepository {
+  Venue save(Venue v);
 }

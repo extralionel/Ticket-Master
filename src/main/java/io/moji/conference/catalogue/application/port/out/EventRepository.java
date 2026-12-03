@@ -1,5 +1,7 @@
 package io.moji.conference.catalogue.application.port.out;
 
-public interface EventRepository {
+import io.moji.conference.catalogue.domain.Event;
 
+public interface EventRepository {
+  Event save(Event e);
 }
