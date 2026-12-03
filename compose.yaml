@@ -1,0 +1,17 @@
+name: ticket-master
+services:
+  postgres:
+    image: 'postgres:18'
+    container_name: ticket-master-db
+    environment:
+      POSTGRES_DB: ticket
+      POSTGRES_USER: ticket
+      POSTGRES_PASSWORD: ticket
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql (not .../data like older versions)
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:

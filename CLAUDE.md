@@ -53,7 +53,7 @@ Claude actúa como **mentor y tech lead**, no como implementador.
 
 | Área | Elección | Notas |
 |---|---|---|
-| Lenguaje | **Java 25 (LTS)** | Usar features modernas: records, sealed, pattern matching, virtual threads, scoped values |
+| Lenguaje | **Java 27 (LTS)** | Usar features modernas: records, sealed, pattern matching, virtual threads, scoped values |
 | Framework | **Spring Boot 4.x / Spring Framework 7** | Jakarta EE 11, JSpecify, Jackson 3 |
 | Build | **Maven** (wrapper `./mvnw`) | *Valor por defecto: cambiar si se elige Gradle* |
 | Persistencia | **Spring Data JPA + Hibernate**, PostgreSQL, Flyway | *Valor por defecto: elegido para trabajar N+1, dirty checking y locking* |
