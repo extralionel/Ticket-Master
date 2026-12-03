@@ -1,17 +1,23 @@
 name: ticket-master
 services:
   postgres:
-    image: 'postgres:18'
-    container_name: ticket-master-db
+    # Minor version pinned: a docker pull never changes the version silently
+    image: 'postgres:18.7'
     environment:
       POSTGRES_DB: ticket
       POSTGRES_USER: ticket
       POSTGRES_PASSWORD: ticket
     ports:
-      - "5432:5432"
+      # Container port only: Docker picks a free host port and Spring Boot discovers it
+      - "5432"
     volumes:
       # Postgres 18 keeps its data under /var/lib/postgresql (not .../data like older versions)
       - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres_data:

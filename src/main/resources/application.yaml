@@ -1,3 +1,16 @@
 spring:
   application:
     name: TicketMaster
+  jpa:
+    # Disables the Open Session in View anti-pattern: no lazy loading outside transactions
+    open-in-view: false
+  docker:
+    compose:
+      # Starts the containers if needed and leaves them running when the app stops
+      lifecycle-management: start_only
+
+management:
+  endpoint:
+    health:
+      # Local development only: shows the state of each component (db, disk...)
+      show-details: always
