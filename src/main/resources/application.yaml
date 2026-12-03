@@ -4,6 +4,9 @@ spring:
   jpa:
     # Disables the Open Session in View anti-pattern: no lazy loading outside transactions
     open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  # Conexion magica de la DB gracias a maven docker-compose
   docker:
     compose:
       # Starts the containers if needed and leaves them running when the app stops
