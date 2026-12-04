@@ -1,0 +1,78 @@
+### Create a venue
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{ "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
+
+> {% client.global.set("venueId", response.body.id); %}
+
+### Get the venue
+GET http://localhost:8080/api/venues/{{venueId}}
+
+### Create an event in that venue
+POST http://localhost:8080/api/events
+Content-Type: application/json
+
+{
+  "venueId": "{{venueId}}",
+  "name": "Java Donostia",
+  "description": "A day of modern Java",
+  "startsAt": "2027-09-15T09:00:00Z"
+}
+
+> {% client.global.set("eventId", response.body.id); %}
+
+### ERROR 409: publish without ticket types
+POST http://localhost:8080/api/events/{{eventId}}/publish
+
+### Add General ticket type
+POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Content-Type: application/json
+
+{ "name": "General", "price": 99.00, "quota": 1000 }
+
+### Add VIP ticket type
+POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Content-Type: application/json
+
+{ "name": "VIP", "price": 249.00, "quota": 100 }
+
+### ERROR 409: repeated ticket type name
+POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Content-Type: application/json
+
+{ "name": "vip", "price": 10.00, "quota": 5 }
+
+### Publish
+POST http://localhost:8080/api/events/{{eventId}}/publish
+
+### Get the event: PUBLISHED with 2 ticket types
+GET http://localhost:8080/api/events/{{eventId}}
+
+### Cancel
+POST http://localhost:8080/api/events/{{eventId}}/cancel
+
+### ERROR 409: add a ticket type to a cancelled event
+POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Content-Type: application/json
+
+{ "name": "Late", "price": 50.00, "quota": 10 }
+
+### ERROR 404: venue does not exist
+POST http://localhost:8080/api/events
+Content-Type: application/json
+
+{
+  "venueId": "00000000-0000-7000-8000-000000000000",
+  "name": "Ghost event",
+  "startsAt": "2027-09-15T09:00:00Z"
+}
+
+### ERROR 400: invalid fields
+POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Content-Type: application/json
+
+{ "name": "", "price": -5, "quota": 0 }
+
+### Sample data event (from R__sample_data.sql)
+GET http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101

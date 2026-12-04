@@ -1,0 +1,75 @@
+package io.moji.conference.catalogue.application.service;
+
+import io.moji.conference.catalogue.application.exception.EventNotFoundException;
+import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
+import io.moji.conference.catalogue.application.port.in.AddTicketTypeCommand;
+import io.moji.conference.catalogue.application.port.in.CreateEventCommand;
+import io.moji.conference.catalogue.application.port.in.GetEventQuery;
+import io.moji.conference.catalogue.application.port.in.usecase.AddTicketTypeUseCase;
+import io.moji.conference.catalogue.application.port.in.usecase.CancelEventUseCase;
+import io.moji.conference.catalogue.application.port.in.usecase.CreateEventUseCase;
+import io.moji.conference.catalogue.application.port.in.usecase.PublishEventUseCase;
+import io.moji.conference.catalogue.application.port.out.EventRepository;
+import io.moji.conference.catalogue.application.port.out.VenueRepository;
+import io.moji.conference.catalogue.domain.Event;
+import io.moji.conference.catalogue.domain.TicketType;
+import io.moji.conference.catalogue.domain.Venue;
+import io.moji.conference.catalogue.domain.id.EventId;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, PublishEventUseCase,
+    CancelEventUseCase, GetEventQuery {
+
+  private final EventRepository eventRepository;
+  private final VenueRepository venueRepository;
+
+  public EventService(EventRepository eventRepository, VenueRepository venueRepository) {
+    this.eventRepository = eventRepository;
+    this.venueRepository = venueRepository;
+  }
+
+  @Override
+  public Event getEvent(EventId id) {
+    return load(id);
+  }
+
+  @Override
+  public TicketType addTicketType(AddTicketTypeCommand command) {
+    Event event = load(command.eventId());
+    TicketType ticketType = event.addTicketType(command.name(), command.price(), command.quota());
+    eventRepository.save(event);
+    return ticketType;
+  }
+
+  @Override
+  public Event cancel(EventId id) {
+    Event event = load(id);
+    event.cancel();
+    return eventRepository.save(event);
+  }
+
+  @Override
+  public Event createEvent(CreateEventCommand command) {
+    // Validate the venue event exists before creating an event
+    Venue venue = venueRepository.findById(command.venueId())
+        .orElseThrow(() -> new VenueNotFoundException(command.venueId()));
+
+    Event event = Event.create(command.venueId(), command.name(), command.description(),
+        command.startsAt());
+    return eventRepository.save(event);
+  }
+
+  @Override
+  public Event publishEvent(EventId id) {
+    Event event = load(id);
+    event.publish();
+    return eventRepository.save(event);
+  }
+
+  private Event load(EventId id) {
+    return eventRepository.findById(id).orElseThrow(() -> new EventNotFoundException(id));
+  }
+}
