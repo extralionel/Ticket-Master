@@ -1,6 +1,9 @@
 spring:
   application:
     name: TicketMaster
+    profiles:
+      # Used when no profile is set. Production sets SPRING_PROFILES_ACTIVE and never loads sample data
+      default: local
   jpa:
     # Disables the Open Session in View anti-pattern: no lazy loading outside transactions
     open-in-view: false

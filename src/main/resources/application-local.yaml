@@ -1,0 +1,4 @@
+spring:
+  flyway:
+    # Schema migrations + sample data, only on developer machines
+    locations: classpath:db/migration,classpath:db/dev-data
