@@ -1,6 +1,6 @@
 package io.moji.conference.catalogue.adapter.in.web.dto.request;
 
-import io.moji.conference.catalogue.application.port.in.AddTicketTypeCommand;
+import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
 import io.moji.conference.catalogue.domain.id.EventId;
 import io.moji.conference.catalogue.domain.model.Money;
 import io.moji.conference.catalogue.domain.model.Quota;

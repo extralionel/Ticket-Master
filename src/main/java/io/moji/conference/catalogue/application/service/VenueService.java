@@ -1,8 +1,8 @@
 package io.moji.conference.catalogue.application.service;
 
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
-import io.moji.conference.catalogue.application.port.in.CreateVenueCommand;
-import io.moji.conference.catalogue.application.port.in.GetVenueQuery;
+import io.moji.conference.catalogue.application.port.in.command.CreateVenueCommand;
+import io.moji.conference.catalogue.application.port.in.query.GetVenueQuery;
 import io.moji.conference.catalogue.application.port.in.usecase.CreateVenueUseCase;
 import io.moji.conference.catalogue.application.port.out.VenueRepository;
 import io.moji.conference.catalogue.domain.Venue;
@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@Transactional
 public class VenueService implements CreateVenueUseCase, GetVenueQuery {
 
   private final VenueRepository repository;

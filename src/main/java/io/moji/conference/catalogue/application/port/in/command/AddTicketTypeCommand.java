@@ -1,4 +1,4 @@
-package io.moji.conference.catalogue.application.port.in;
+package io.moji.conference.catalogue.application.port.in.command;
 
 import io.moji.conference.catalogue.domain.id.EventId;
 import io.moji.conference.catalogue.domain.model.Money;

@@ -2,7 +2,7 @@ package io.moji.conference.catalogue.adapter.in.web;
 
 import io.moji.conference.catalogue.adapter.in.web.dto.request.CreateVenueRequest;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.VenueResponse;
-import io.moji.conference.catalogue.application.port.in.GetVenueQuery;
+import io.moji.conference.catalogue.application.port.in.query.GetVenueQuery;
 import io.moji.conference.catalogue.application.port.in.usecase.CreateVenueUseCase;
 import io.moji.conference.catalogue.domain.Venue;
 import io.moji.conference.catalogue.domain.id.VenueId;

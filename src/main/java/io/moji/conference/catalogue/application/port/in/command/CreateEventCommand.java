@@ -1,4 +1,4 @@
-package io.moji.conference.catalogue.application.port.in;
+package io.moji.conference.catalogue.application.port.in.command;
 
 import io.moji.conference.catalogue.domain.id.VenueId;
 import java.time.Instant;

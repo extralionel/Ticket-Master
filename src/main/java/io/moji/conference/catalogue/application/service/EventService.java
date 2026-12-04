@@ -2,9 +2,9 @@ package io.moji.conference.catalogue.application.service;
 
 import io.moji.conference.catalogue.application.exception.EventNotFoundException;
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
-import io.moji.conference.catalogue.application.port.in.AddTicketTypeCommand;
-import io.moji.conference.catalogue.application.port.in.CreateEventCommand;
-import io.moji.conference.catalogue.application.port.in.GetEventQuery;
+import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
+import io.moji.conference.catalogue.application.port.in.command.CreateEventCommand;
+import io.moji.conference.catalogue.application.port.in.query.GetEventQuery;
 import io.moji.conference.catalogue.application.port.in.usecase.AddTicketTypeUseCase;
 import io.moji.conference.catalogue.application.port.in.usecase.CancelEventUseCase;
 import io.moji.conference.catalogue.application.port.in.usecase.CreateEventUseCase;

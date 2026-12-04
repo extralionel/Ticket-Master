@@ -11,11 +11,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-public class EventPersistanceAdapter implements EventRepository {
+public class EventPersistenceAdapter implements EventRepository {
 
   private final SpringDataEventRepository repository;
 
-  public EventPersistanceAdapter(SpringDataEventRepository repository) {
+  public EventPersistenceAdapter(SpringDataEventRepository repository) {
     this.repository = repository;
   }
 
