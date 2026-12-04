@@ -76,3 +76,27 @@ Content-Type: application/json
 
 ### Sample data event (from R__sample_data.sql)
 GET http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101
+
+### Search: published events (default), sorted by date
+GET http://localhost:8080/api/events
+
+### Search: by city (case-insensitive)
+GET http://localhost:8080/api/events?city=madrid
+
+### Search: cancelled events
+GET http://localhost:8080/api/events?status=CANCELLED
+
+### Search: text in the name
+GET http://localhost:8080/api/events?q=JAVA
+
+### Search: date range, sorted by name descending, page size 1
+GET http://localhost:8080/api/events?from=2027-01-01T00:00:00Z&to=2027-12-31T23:59:59Z&sort=name,desc&size=1
+
+### ERROR 400: size over 100
+GET http://localhost:8080/api/events?size=500
+
+### ERROR 400: sort field not allowed
+GET http://localhost:8080/api/events?sort=description
+
+### ERROR 400: from after to
+GET http://localhost:8080/api/events?from=2027-12-01T00:00:00Z&to=2027-01-01T00:00:00Z

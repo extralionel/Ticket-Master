@@ -32,6 +32,7 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
   }
 
   @Override
+  @Transactional(readOnly = true)
   public Event getEvent(EventId id) {
     return load(id);
   }

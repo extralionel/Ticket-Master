@@ -2,9 +2,11 @@ package io.moji.conference.catalogue.adapter.in.web;
 
 import io.moji.conference.catalogue.adapter.in.web.dto.request.AddTicketTypeRequest;
 import io.moji.conference.catalogue.adapter.in.web.dto.request.CreateEventRequest;
+import io.moji.conference.catalogue.adapter.in.web.dto.request.EventSearchParams;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.EventResponse;
+import io.moji.conference.catalogue.adapter.in.web.dto.response.EventSummaryResponse;
+import io.moji.conference.catalogue.adapter.in.web.dto.response.PageResponse;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.TicketTypeResponse;
-import io.moji.conference.catalogue.application.port.in.query.EventSearchCriteria;
 import io.moji.conference.catalogue.application.port.in.query.GetEventQuery;
 import io.moji.conference.catalogue.application.port.in.query.SearchEventQuery;
 import io.moji.conference.catalogue.application.port.in.usecase.AddTicketTypeUseCase;
@@ -12,7 +14,6 @@ import io.moji.conference.catalogue.application.port.in.usecase.CancelEventUseCa
 import io.moji.conference.catalogue.application.port.in.usecase.CreateEventUseCase;
 import io.moji.conference.catalogue.application.port.in.usecase.PublishEventUseCase;
 import io.moji.conference.catalogue.domain.Event;
-import io.moji.conference.catalogue.domain.EventStatus;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.id.EventId;
 import jakarta.validation.Valid;
@@ -20,15 +21,16 @@ import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
+@Validated
 @RestController
 @RequestMapping("/api/events")
 public class EventController {
@@ -64,16 +66,9 @@ public class EventController {
     return EventResponse.from(getEvent.getEvent(new EventId(id)));
   }
 
-  @GetMapping("/search")
-  ResponseEntity<?> searchEvents(
-      @RequestParam(name = "city", required = false) String city,
-      @RequestParam(name = "status", defaultValue = "PUBLISHED", required = false) EventStatus status,
-      @RequestParam(name = "offset", defaultValue = "10") int offset,
-      @RequestParam(name = "size", defaultValue = "10") int limit,
-      @RequestParam(name = "page", defaultValue = "1") int page
-  ) {
-    searchEventQuery.find();
-    return ResponseEntity.ok().build();
+  @GetMapping
+  PageResponse<EventSummaryResponse> search(@Valid EventSearchParams params) {
+    return PageResponse.from(searchEventQuery.search(params.toCriteria()), EventSummaryResponse::from);
   }
 
   @PostMapping("/{id}/ticket-types")

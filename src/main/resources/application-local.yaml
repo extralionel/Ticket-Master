@@ -2,3 +2,13 @@ spring:
   flyway:
     # Schema migrations + sample data, only on developer machines
     locations: classpath:db/migration,classpath:db/dev-data
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    # Every SQL statement Hibernate runs, and the values bound to its parameters
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
