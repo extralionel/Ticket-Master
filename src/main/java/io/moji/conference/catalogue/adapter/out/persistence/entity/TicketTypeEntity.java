@@ -1,4 +1,4 @@
-package io.moji.conference.catalogue.adapter.out.persistence;
+package io.moji.conference.catalogue.adapter.out.persistence.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

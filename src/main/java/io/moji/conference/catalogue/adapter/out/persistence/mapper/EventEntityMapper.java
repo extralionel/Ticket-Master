@@ -1,7 +1,7 @@
 package io.moji.conference.catalogue.adapter.out.persistence.mapper;
 
-import io.moji.conference.catalogue.adapter.out.persistence.EventEntity;
-import io.moji.conference.catalogue.adapter.out.persistence.TicketTypeEntity;
+import io.moji.conference.catalogue.adapter.out.persistence.entity.EventEntity;
+import io.moji.conference.catalogue.adapter.out.persistence.entity.TicketTypeEntity;
 import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.id.EventId;
@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 
 public class EventEntityMapper {
 
-  static Event toDomain(EventEntity entity) {
+  public static Event toDomain(EventEntity entity) {
     List<TicketType> ticketTypes = entity.getTicketTypes().stream()
         .map(t -> TicketType.reconstitute(
             new TicketTypeId(t.getId()),
@@ -39,7 +39,7 @@ public class EventEntityMapper {
   }
 
   /** Copies the domain state onto a new or already managed entity. */
-  static void copyToEntity(Event event, EventEntity entity) {
+  public static void copyToEntity(Event event, EventEntity entity) {
     entity.update(
         event.venueId().value(),
         event.name(),

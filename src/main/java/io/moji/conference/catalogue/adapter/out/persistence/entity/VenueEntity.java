@@ -1,4 +1,4 @@
-package io.moji.conference.catalogue.adapter.out.persistence;
+package io.moji.conference.catalogue.adapter.out.persistence.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,7 +36,7 @@ public class VenueEntity implements Persistable<UUID> {
   @Transient
   private boolean isNew = true;
 
-  protected VenueEntity(UUID id, String name, String city, int capacity) {
+  public VenueEntity(UUID id, String name, String city, int capacity) {
     this.id = id;
     update(name, city, capacity);
   }
@@ -61,6 +61,6 @@ public class VenueEntity implements Persistable<UUID> {
   @Override
   @Transient
   public boolean isNew() {
-    return false;
+    return isNew;
   }
 }

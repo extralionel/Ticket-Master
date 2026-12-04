@@ -1,4 +1,4 @@
-package io.moji.conference.catalogue.adapter.out.persistence;
+package io.moji.conference.catalogue.adapter.out.persistence.entity;
 
 import io.moji.conference.catalogue.domain.EventStatus;
 import jakarta.persistence.CascadeType;
@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 @Entity
@@ -84,11 +83,6 @@ public class EventEntity implements Persistable<UUID> {
   public void removeTicketType(TicketTypeEntity ticketType) {
     ticketTypes.remove(ticketType);
     ticketType.setEvent(null);
-  }
-
-  @Override
-  public @Nullable UUID getId() {
-    return null;
   }
 
   @Override
