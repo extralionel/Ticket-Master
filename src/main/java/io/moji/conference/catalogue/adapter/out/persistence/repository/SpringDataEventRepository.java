@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SpringDataEventRepository extends JpaRepository<EventEntity, UUID> {
 
-  @Query("SELECT E FROM EventEntity E WHERE E.id = :uuid AND E.startsAt > :time")
-  List<EventEntity> findAllUpcomingEventsByVenueId(UUID uuid, Instant time);
+  @Query("SELECT E FROM EventEntity E WHERE E.venueId = :venueId AND E.startsAt > :time")
+  List<EventEntity> findAllUpcomingEventsByVenueId(UUID venueId, Instant time);
 
 }

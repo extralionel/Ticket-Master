@@ -21,8 +21,6 @@ public class Event {
   private final String name;
   private final String description;
   private final Instant startsAt;
-
-  @Setter
   private EventStatus status;
   private final List<TicketType> ticketTypes;
 

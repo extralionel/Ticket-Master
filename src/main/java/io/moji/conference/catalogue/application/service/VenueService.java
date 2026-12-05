@@ -45,12 +45,12 @@ public class VenueService implements CreateVenueUseCase, GetVenueQuery,
   }
 
   @Override
-  public EventCancellationResponse cancel(VenueId id) {
+  public int cancel(VenueId id) {
     // Validate venueId exists or fail
     Venue venue = venueRepository.findById(id).orElseThrow(() -> new VenueNotFoundException(id));
     List<Event> events = eventRepository.findAllUpcomingByVenueId(id);
-    events.forEach(e -> e.setStatus(EventStatus.CANCELLED));
+    events.forEach(Event::cancel);
 
-    return new EventCancellationResponse(eventRepository.saveAll(events).size());
+    return eventRepository.saveAll(events).size();
   }
 }

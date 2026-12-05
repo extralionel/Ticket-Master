@@ -38,7 +38,8 @@ public class VenueController {
 
   @PostMapping("/{venueId}/cancel-upcoming-events")
   public ResponseEntity<EventCancellationResponse> cancel(@PathVariable UUID venueId) {
-    return ResponseEntity.ok(cancelUpcomingEventsUseCase.cancel(new VenueId(venueId)));
+    return ResponseEntity.ok(new EventCancellationResponse(
+        cancelUpcomingEventsUseCase.cancel(new VenueId(venueId))));
   }
 
   @PostMapping

@@ -4,6 +4,6 @@ import io.moji.conference.catalogue.adapter.in.web.dto.response.EventCancellatio
 import io.moji.conference.catalogue.domain.id.VenueId;
 
 public interface CancelUpcomingEventsUseCase {
-  EventCancellationResponse cancel(VenueId id);
+  int cancel(VenueId id);
 
 }
