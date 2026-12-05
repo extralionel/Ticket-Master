@@ -6,7 +6,11 @@ import io.moji.conference.catalogue.adapter.out.persistence.repository.SpringDat
 import io.moji.conference.catalogue.application.port.out.EventRepository;
 import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.id.EventId;
+import io.moji.conference.catalogue.domain.id.VenueId;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +29,25 @@ public class EventPersistenceAdapter implements EventRepository {
         .orElseGet(() -> new EventEntity(e.id().value()));
     EventEntityMapper.copyToEntity(e, entity);
     return EventEntityMapper.toDomain(repository.save(entity));
+  }
+
+  /**
+   * I think this should be updated to avoid iterating
+   * @param events
+   * @return
+   */
+  @Override
+  public List<Event> saveAll(List<Event> events) {
+    return events.stream()
+        .map(this::save)
+        .toList();
+  }
+
+  @Override
+  public List<Event> findAllUpcomingByVenueId(VenueId id) {
+    return repository.findAllUpcomingEventsByVenueId(id.value(), Instant.now()).stream()
+        .map(EventEntityMapper::toDomain)
+        .toList();
   }
 
   @Override

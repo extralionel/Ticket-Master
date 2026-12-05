@@ -11,13 +11,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
 public class Event {
   private final EventId id;
   private final VenueId venueId;
   private final String name;
   private final String description;
   private final Instant startsAt;
+
+  @Setter
   private EventStatus status;
   private final List<TicketType> ticketTypes;
 
