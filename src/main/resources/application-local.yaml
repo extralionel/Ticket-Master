@@ -6,6 +6,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        # Logs the SQL statements and JDBC batches of every session (one block per request)
+        generate_statistics: true
 
 logging:
   level:

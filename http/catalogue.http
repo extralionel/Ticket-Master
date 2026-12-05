@@ -100,3 +100,6 @@ GET http://localhost:8080/api/events?sort=description
 
 ### ERROR 400: from after to
 GET http://localhost:8080/api/events?from=2027-12-01T00:00:00Z&to=2027-01-01T00:00:00Z
+
+### Cancel upcoming events in Test Arena (N+1 measurement)
+POST http://localhost:8080/api/venues/01950000-0000-7000-8000-000000000004/cancel-upcoming-events

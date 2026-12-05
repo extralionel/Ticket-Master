@@ -5,10 +5,16 @@ spring:
       # Used when no profile is set. Production sets SPRING_PROFILES_ACTIVE and never loads sample data
       default: local
   jpa:
-    # Disables the Open Session in View anti-pattern: no lazy loading outside transactions
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 16
+        jdbc:
+          batch_size: 50
+        order_updates: true
+        order_inserts: true
   # Conexion magica de la DB gracias a maven docker-compose
   docker:
     compose:

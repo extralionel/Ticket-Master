@@ -40,3 +40,28 @@ VALUES ('01950000-0000-7000-8000-000000001011', '01950000-0000-7000-8000-0000000
         99.00, 1000),
        ('01950000-0000-7000-8000-000000001042', '01950000-0000-7000-8000-000000000104', 'VIP',
         249.00, 100) ON CONFLICT (id) DO NOTHING;
+
+-- Test Arena: 10 upcoming published events with 3 ticket types each, to make N+1 visible
+INSERT INTO venue (id, name, city, capacity) VALUES
+    ('01950000-0000-7000-8000-000000000004', 'Test Arena', 'Valencia', 8000)
+    ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO event (id, venue_id, name, description, starts_at, status)
+SELECT format('01950000-0000-7000-8000-0000000002%s', lpad(n::text, 2, '0'))::uuid,
+    '01950000-0000-7000-8000-000000000004',
+       'Test Arena Event ' || n,
+       'Sample event to measure N+1 queries',
+       timestamptz '2027-04-01 10:00:00+02' + make_interval(days => n * 7),
+    'PUBLISHED'
+FROM generate_series(1, 10) AS n
+    ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO ticket_type (id, event_id, name, price, quota)
+SELECT format('01950000-0000-7000-8000-000000003%s%s', lpad(e::text, 2, '0'), t.idx)::uuid,
+    format('01950000-0000-7000-8000-0000000002%s', lpad(e::text, 2, '0'))::uuid,
+    t.name, t.price, t.quota
+FROM generate_series(1, 10) AS e
+         CROSS JOIN (VALUES (1, 'General', 99.00, 500),
+                            (2, 'VIP', 249.00, 50),
+                            (3, 'Early Bird', 59.00, 100)) AS t(idx, name, price, quota)
+    ON CONFLICT (id) DO NOTHING;

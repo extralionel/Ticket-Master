@@ -5,6 +5,7 @@ import io.moji.conference.catalogue.adapter.out.persistence.mapper.EventEntityMa
 import io.moji.conference.catalogue.adapter.out.persistence.repository.SpringDataEventRepository;
 import io.moji.conference.catalogue.application.port.out.EventRepository;
 import io.moji.conference.catalogue.domain.Event;
+import io.moji.conference.catalogue.domain.EventStatus;
 import io.moji.conference.catalogue.domain.id.EventId;
 import io.moji.conference.catalogue.domain.id.VenueId;
 import java.time.Instant;
@@ -44,8 +45,8 @@ public class EventPersistenceAdapter implements EventRepository {
   }
 
   @Override
-  public List<Event> findAllUpcomingByVenueId(VenueId id) {
-    return repository.findAllUpcomingEventsByVenueId(id.value(), Instant.now()).stream()
+  public List<Event> findAllUpcomingByVenueId(VenueId id, Instant now) {
+    return repository.findAllUpcomingEventsByVenueId(id.value(), now, EventStatus.CANCELLED).stream()
         .map(EventEntityMapper::toDomain)
         .toList();
   }

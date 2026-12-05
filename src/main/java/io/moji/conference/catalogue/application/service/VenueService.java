@@ -12,6 +12,8 @@ import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.EventStatus;
 import io.moji.conference.catalogue.domain.Venue;
 import io.moji.conference.catalogue.domain.id.VenueId;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,11 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class VenueService implements CreateVenueUseCase, GetVenueQuery,
     CancelUpcomingEventsUseCase {
 
+  private final Clock clock;
   private final VenueRepository venueRepository;
   private final EventRepository eventRepository;
 
-  public VenueService(VenueRepository venueRepository,
-      EventRepository eventRepository) {
+  public VenueService(Clock clock, VenueRepository venueRepository, EventRepository eventRepository) {
+    this.clock = clock;
     this.venueRepository = venueRepository;
     this.eventRepository = eventRepository;
   }
@@ -48,7 +51,7 @@ public class VenueService implements CreateVenueUseCase, GetVenueQuery,
   public int cancel(VenueId id) {
     // Validate venueId exists or fail
     Venue venue = venueRepository.findById(id).orElseThrow(() -> new VenueNotFoundException(id));
-    List<Event> events = eventRepository.findAllUpcomingByVenueId(id);
+    List<Event> events = eventRepository.findAllUpcomingByVenueId(id, Instant.now(clock));
     events.forEach(Event::cancel);
 
     return eventRepository.saveAll(events).size();
