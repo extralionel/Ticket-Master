@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import lombok.Getter;
 
 public class Event {
   private final EventId id;
@@ -79,6 +78,11 @@ public class Event {
       throw new CatalogueException("Event is already cancelled");
     }
     status = EventStatus.CANCELLED;
+  }
+
+  /** Tickets can be bought only for published events that have not started yet. */
+  public boolean isOnSale(Instant now) {
+    return status == EventStatus.PUBLISHED && startsAt.isAfter(now);
   }
 
   public EventId id() {

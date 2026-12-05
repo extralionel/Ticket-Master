@@ -1,9 +1,9 @@
 spring:
   application:
     name: TicketMaster
-    profiles:
-      # Used when no profile is set. Production sets SPRING_PROFILES_ACTIVE and never loads sample data
-      default: local
+  profiles:
+    # Used when no profile is set. Production sets SPRING_PROFILES_ACTIVE and never loads sample data
+    default: local
   jpa:
     open-in-view: false
     hibernate:
@@ -15,13 +15,19 @@ spring:
           batch_size: 50
         order_updates: true
         order_inserts: true
-  # Conexion magica de la DB gracias a maven docker-compose
+        query:
+          # JOIN FETCH + pagination fails instead of paginating in memory (task 1.4)
+          fail_on_pagination_over_collection_fetch: true
   docker:
     compose:
       # Starts the containers if needed and leaves them running when the app stops
       lifecycle-management: start_only
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,modulith
   endpoint:
     health:
       # Local development only: shows the state of each component (db, disk...)
