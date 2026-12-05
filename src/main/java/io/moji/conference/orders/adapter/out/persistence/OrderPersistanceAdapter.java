@@ -1,0 +1,38 @@
+package io.moji.conference.orders.adapter.out.persistence;
+
+import io.moji.conference.orders.adapter.out.persistence.entity.OrderEntity;
+import io.moji.conference.orders.adapter.out.persistence.mapper.OrderEntityMapper;
+import io.moji.conference.orders.adapter.out.persistence.repository.SpringDataOrderRepository;
+import io.moji.conference.orders.application.port.out.OrderRepository;
+import io.moji.conference.orders.domain.Order;
+import io.moji.conference.orders.domain.id.OrderId;
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+public class OrderPersistanceAdapter implements OrderRepository {
+
+  private final SpringDataOrderRepository repository;
+
+  public OrderPersistanceAdapter(SpringDataOrderRepository repository) {
+    this.repository = repository;
+  }
+
+  @Override
+  public Order save(Order order) {
+    OrderEntity entity = repository.findById(order.getId().value())
+        .map(existing -> {
+          OrderEntityMapper.copyState(order, existing);
+          return existing;
+        })
+        .orElseGet(() -> OrderEntityMapper.toNewEntity(order));
+    return OrderEntityMapper.toDomain(repository.save(entity));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Order> findById(OrderId id) {
+    return repository.findById(id.value()).map(OrderEntityMapper::toDomain);
+  }
+}

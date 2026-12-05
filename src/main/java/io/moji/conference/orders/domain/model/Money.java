@@ -5,7 +5,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
+/** Amount in euros with two decimals. The orders module's own copy: see ADR on shared kernel. */
 public record Money(BigDecimal amount) {
+
+  public static final Money ZERO = new Money(BigDecimal.ZERO);
 
   public Money {
     Objects.requireNonNull(amount, "Amount must not be null");
@@ -23,4 +26,11 @@ public record Money(BigDecimal amount) {
     return new Money(new BigDecimal(amount));
   }
 
+  public Money plus(Money other) {
+    return new Money(amount.add(other.amount));
+  }
+
+  public Money times(int multiplier) {
+    return new Money(amount.multiply(BigDecimal.valueOf(multiplier)));
+  }
 }
