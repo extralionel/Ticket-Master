@@ -1,5 +1,8 @@
 package io.moji.conference.orders.application.port.in.query;
 
-public interface GetOrderQuery {
+import io.moji.conference.orders.domain.Order;
+import io.moji.conference.orders.domain.id.OrderId;
 
+public interface GetOrderQuery {
+  Order getOrder(OrderId id);
 }

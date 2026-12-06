@@ -1,11 +1,47 @@
 package io.moji.conference.orders.adapter.in.web.exception;
 
-import lombok.extern.slf4j.Slf4j;
+import io.moji.conference.orders.application.exception.EventNotOnSaleException;
+import io.moji.conference.orders.application.exception.OrderNotFoundException;
+import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
+import io.moji.conference.orders.domain.exception.OrderException;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-@Slf4j
-@RestControllerAdvice
-public class OrderExceptionHandler extends ResponseEntityExceptionHandler {
+/** Orders errors only, for orders controllers only. Everything else: GlobalExceptionHandler. */
+@Order(0)
+@RestControllerAdvice(basePackages = "io.moji.conference.orders")
+public class OrderExceptionHandler {
 
+  // 404: the order does not exist
+  @ExceptionHandler(OrderNotFoundException.class)
+  ProblemDetail handleNotFound(OrderNotFoundException ex) {
+    return problem(HttpStatus.NOT_FOUND, "Order not found", ex);
+  }
+
+  // 422: the request names ticket types that don't exist for that event
+  @ExceptionHandler(TicketTypeNotAvailableException.class)
+  ProblemDetail handleTicketTypeNotAvailable(TicketTypeNotAvailableException ex) {
+    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Ticket type not available", ex);
+  }
+
+  // 409: the event exists, but its current state doesn't allow buying
+  @ExceptionHandler(EventNotOnSaleException.class)
+  ProblemDetail handleNotOnSale(EventNotOnSaleException ex) {
+    return problem(HttpStatus.CONFLICT, "Event not on sale", ex);
+  }
+
+  // 422: the order itself breaks a rule (7 tickets, duplicate lines), whatever the state
+  @ExceptionHandler(OrderException.class)
+  ProblemDetail handleOrderRule(OrderException ex) {
+    return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Order rule violated", ex);
+  }
+
+  private static ProblemDetail problem(HttpStatus status, String title, RuntimeException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+    problem.setTitle(title);
+    return problem;
+  }
 }

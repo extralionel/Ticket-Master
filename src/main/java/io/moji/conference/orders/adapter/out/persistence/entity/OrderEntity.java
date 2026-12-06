@@ -9,12 +9,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
-import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 
 @Entity
@@ -85,5 +85,10 @@ public class OrderEntity implements Persistable<UUID> {
   @PostPersist
   void markNotNew() {
     this.isNew = false;
+  }
+
+  @Override
+  public boolean isNew() {
+    return isNew;
   }
 }

@@ -1,10 +1,81 @@
 package io.moji.conference.orders.application.service;
 
+import io.moji.conference.orders.application.exception.EventNotOnSaleException;
+import io.moji.conference.orders.application.exception.OrderNotFoundException;
+import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
+import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand;
+import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand.Line;
+import io.moji.conference.orders.application.port.in.query.GetOrderQuery;
+import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
+import io.moji.conference.orders.application.port.out.OrderRepository;
+import io.moji.conference.orders.application.port.out.TicketCatalogue;
+import io.moji.conference.orders.application.port.out.TicketOffer;
+import io.moji.conference.orders.domain.Order;
+import io.moji.conference.orders.domain.OrderLine;
+import io.moji.conference.orders.domain.id.OrderId;
+import io.moji.conference.orders.domain.model.Quantity;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
-public class OrderService {
+public class OrderService implements PlaceOrderUseCase, GetOrderQuery {
 
+  private final OrderRepository repository;
+  private final TicketCatalogue catalogue;
+  private final Clock clock;
+
+  public OrderService(OrderRepository repository, TicketCatalogue catalogue, Clock clock) {
+    this.repository = repository;
+    this.catalogue = catalogue;
+    this.clock = clock;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Order getOrder(OrderId id) {
+    return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+  }
+
+  @Override
+  public Order placeOrder(PlaceOrderCommand command) {
+    Set<UUID> requested = command.lines().stream()
+        .map(Line::ticketTypeId)
+        .collect(Collectors.toSet());
+
+    // One call for all the lines: one query today, one HTTP request in Phase 6
+    Map<UUID, TicketOffer> offers = catalogue.findOffers(command.eventId(), requested).stream()
+        .collect(Collectors.toMap(TicketOffer::ticketTypeId, Function.identity()));
+
+    Set<UUID> missing = new HashSet<>(requested);
+    missing.removeAll(offers.keySet());
+    if (!missing.isEmpty()) {
+      throw new TicketTypeNotAvailableException(command.eventId(), missing);
+    }
+
+    if (offers.values().stream().anyMatch(offer -> !offer.onSale())) {
+      throw new EventNotOnSaleException(command.eventId());
+    }
+
+    List<OrderLine> lines = command.lines().stream()
+        .map(line -> {
+          TicketOffer offer = offers.get(line.ticketTypeId());
+          return new OrderLine(offer.ticketTypeId(), offer.name(), offer.unitPrice(),
+              new Quantity(line.quantity()));
+        })
+        .toList();
+
+    Order order = Order.place(command.buyerEmail(), command.eventId(), lines, Instant.now(clock));
+    return repository.save(order);
+  }
 }

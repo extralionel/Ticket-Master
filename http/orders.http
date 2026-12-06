@@ -1,0 +1,86 @@
+### Place an order: 2 General + 1 VIP for Spring Madrid Summit (published)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 2 },
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001012", "quantity": 1 }
+  ]
+}
+
+> {% client.global.set("orderId", response.body.id); %}
+
+### Get the order: PENDING, total 447.00, prices copied from the catalogue
+GET http://localhost:8080/api/orders/{{orderId}}
+
+### ERROR 409: event in DRAFT (Kubernetes Bilbao Day)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000103",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001031", "quantity": 1 }]
+}
+
+### ERROR 409: event CANCELLED (Cloud Native Madrid)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000104",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001041", "quantity": 1 }]
+}
+
+### ERROR 422: ticket type from another event (Java Barcelona's General)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 1 }]
+}
+
+### ERROR 422: 7 tickets (domain rule)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 4 },
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001012", "quantity": 3 }
+  ]
+}
+
+### ERROR 422: two lines for the same ticket type (domain rule)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "ana@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 },
+    { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }
+  ]
+}
+
+### ERROR 400: bad email, quantity 0
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "not-an-email",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 0 }]
+}
+
+### ERROR 404: order that doesn't exist
+GET http://localhost:8080/api/orders/00000000-0000-7000-8000-000000000000
