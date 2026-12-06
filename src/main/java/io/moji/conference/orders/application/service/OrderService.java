@@ -6,6 +6,7 @@ import io.moji.conference.orders.application.exception.TicketTypeNotAvailableExc
 import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand;
 import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand.Line;
 import io.moji.conference.orders.application.port.in.query.GetOrderQuery;
+import io.moji.conference.orders.application.port.in.usecase.CancelOrdersForEventUseCase;
 import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.application.port.out.TicketCatalogue;
@@ -29,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
-public class OrderService implements PlaceOrderUseCase, GetOrderQuery {
+public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrdersForEventUseCase {
 
   private final OrderRepository repository;
   private final TicketCatalogue catalogue;
@@ -78,5 +79,19 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery {
 
     Order order = Order.place(command.buyerEmail(), command.eventId(), lines, Instant.now(clock));
     return repository.save(order);
+  }
+
+  @Override
+  @Transactional
+  public int cancelOrdersForEvent(UUID eventId, String reason) {
+    Instant now = Instant.now(clock);
+
+    List<Order> orders = repository.findCancellableByEventId(eventId);
+    orders.forEach(order -> {
+      order.cancel(reason, now);
+      repository.save(order);
+    });
+
+    return orders.size();
   }
 }

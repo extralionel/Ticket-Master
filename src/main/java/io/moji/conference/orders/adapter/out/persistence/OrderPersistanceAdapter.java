@@ -6,12 +6,15 @@ import io.moji.conference.orders.adapter.out.persistence.repository.SpringDataOr
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.id.OrderId;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class OrderPersistanceAdapter implements OrderRepository {
+  private static final List<String> CANCELLABLE_STATUSES = List.of("PENDING", "RESERVED");
 
   private final SpringDataOrderRepository repository;
 
@@ -35,5 +38,13 @@ public class OrderPersistanceAdapter implements OrderRepository {
   @Transactional(readOnly = true)
   public Optional<Order> findById(OrderId id) {
     return repository.findById(id.value()).map(OrderEntityMapper::toDomain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Order> findCancellableByEventId(UUID eventId) {
+    return repository.findByEventIdAndStatusIn(eventId, CANCELLABLE_STATUSES).stream()
+        .map(OrderEntityMapper::toDomain)
+        .toList();
   }
 }

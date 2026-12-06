@@ -4,6 +4,11 @@ spring:
   profiles:
     # Used when no profile is set. Production sets SPRING_PROFILES_ACTIVE and never loads sample data
     default: local
+  modulith:
+    events:
+      # Re-deliver publications that never completed (failures, crashes) when the app starts.
+      # Fine with a single instance; with several, another instance may still be processing them
+      republish-outstanding-events-on-restart: true
   jpa:
     open-in-view: false
     hibernate:

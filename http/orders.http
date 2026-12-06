@@ -84,3 +84,21 @@ Content-Type: application/json
 
 ### ERROR 404: order that doesn't exist
 GET http://localhost:8080/api/orders/00000000-0000-7000-8000-000000000000
+
+### Event cancellation flow: 1) place an order for Spring Madrid Summit
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "carla@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }]
+}
+
+> {% client.global.set("orderToCancel", response.body.id); %}
+
+### 2) The organizer cancels the event (catalogue)
+POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101/cancel
+
+### 3) A moment later: the order is CANCELLED ("Event cancelled"), without the catalogue knowing orders exists
+GET http://localhost:8080/api/orders/{{orderToCancel}}

@@ -1,5 +1,6 @@
 package io.moji.conference.catalogue.application.service;
 
+import io.moji.conference.catalogue.api.events.EventCancelled;
 import io.moji.conference.catalogue.application.exception.EventNotFoundException;
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
 import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
@@ -9,12 +10,15 @@ import io.moji.conference.catalogue.application.port.in.usecase.AddTicketTypeUse
 import io.moji.conference.catalogue.application.port.in.usecase.CancelEventUseCase;
 import io.moji.conference.catalogue.application.port.in.usecase.CreateEventUseCase;
 import io.moji.conference.catalogue.application.port.in.usecase.PublishEventUseCase;
+import io.moji.conference.catalogue.application.port.out.CatalogueEventPublisher;
 import io.moji.conference.catalogue.application.port.out.EventRepository;
 import io.moji.conference.catalogue.application.port.out.VenueRepository;
 import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.Venue;
 import io.moji.conference.catalogue.domain.id.EventId;
+import java.time.Clock;
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +27,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, PublishEventUseCase,
     CancelEventUseCase, GetEventQuery {
 
+  private final Clock clock;
+  private final CatalogueEventPublisher eventPublisher;
   private final EventRepository eventRepository;
   private final VenueRepository venueRepository;
 
-  public EventService(EventRepository eventRepository, VenueRepository venueRepository) {
+  public EventService(Clock clock, CatalogueEventPublisher eventPublisher,
+      EventRepository eventRepository, VenueRepository venueRepository) {
+    this.clock = clock;
+    this.eventPublisher = eventPublisher;
     this.eventRepository = eventRepository;
     this.venueRepository = venueRepository;
   }
@@ -49,7 +58,9 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
   public Event cancel(EventId id) {
     Event event = load(id);
     event.cancel();
-    return eventRepository.save(event);
+    Event save = eventRepository.save(event);
+    eventPublisher.publish(new EventCancelled(id.value(), Instant.now(clock)));
+    return save;
   }
 
   @Override
