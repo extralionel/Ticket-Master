@@ -20,6 +20,7 @@ public class OrderPersistanceAdapter implements OrderRepository {
   }
 
   @Override
+  @Transactional
   public Order save(Order order) {
     OrderEntity entity = repository.findById(order.getId().value())
         .map(existing -> {

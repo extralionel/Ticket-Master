@@ -1,6 +1,5 @@
 package io.moji.conference.orders.domain;
 
-import io.moji.conference.catalogue.domain.id.EventId;
 import io.moji.conference.orders.domain.OrderStatus.Cancelled;
 import io.moji.conference.orders.domain.OrderStatus.Confirmed;
 import io.moji.conference.orders.domain.OrderStatus.Expired;
@@ -16,9 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import lombok.Getter;
 
-@Getter
 public class Order {
 
   // This can be changed to spring app property
@@ -133,5 +130,29 @@ public class Order {
           "An order can have at most " + MAX_TICKETS_PER_ORDER + " tickets, got " + tickets);
     }
     return List.copyOf(lines);
+  }
+
+  public OrderId getId() {
+    return id;
+  }
+
+  public String getBuyerEmail() {
+    return buyerEmail;
+  }
+
+  public UUID getEventId() {
+    return eventId;
+  }
+
+  public List<OrderLine> getLines() {
+    return lines;
+  }
+
+  public OrderStatus getStatus() {
+    return status;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
   }
 }
