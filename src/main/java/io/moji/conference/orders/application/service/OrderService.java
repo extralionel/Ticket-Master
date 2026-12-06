@@ -48,6 +48,7 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery {
   }
 
   @Override
+  @Transactional
   public Order placeOrder(PlaceOrderCommand command) {
     Set<UUID> requested = command.lines().stream()
         .map(Line::ticketTypeId)
