@@ -102,3 +102,51 @@ POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101/cance
 
 ### 3) A moment later: the order is CANCELLED ("Event cancelled"), without the catalogue knowing orders exists
 GET http://localhost:8080/api/orders/{{orderToCancel}}
+
+### Stock: an order now comes back RESERVED, with reservedUntil 15 minutes ahead
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "dani@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 2 }]
+}
+
+### Sold-out flow: 1) a ticket type with only 3 tickets (change the name to repeat it)
+POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000102/ticket-types
+Content-Type: application/json
+
+{ "name": "Workshop", "price": 30.00, "quota": 3 }
+
+> {% client.global.set("workshopId", response.body.id); %}
+
+### 2) ERROR 409: 4 tickets, only 3 exist. No order is saved, stock unchanged
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "dani@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 4 }]
+}
+
+### 3) The 3 that exist: 201 RESERVED
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "dani@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 3 }]
+}
+
+### 4) ERROR 409: sold out
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "buyerEmail": "dani@example.com",
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 1 }]
+}

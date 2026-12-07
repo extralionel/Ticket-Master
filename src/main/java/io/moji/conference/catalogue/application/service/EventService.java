@@ -1,6 +1,7 @@
 package io.moji.conference.catalogue.application.service;
 
 import io.moji.conference.catalogue.api.events.EventCancelled;
+import io.moji.conference.catalogue.api.events.TicketTypeAdded;
 import io.moji.conference.catalogue.application.exception.EventNotFoundException;
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
 import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
@@ -51,6 +52,8 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
     Event event = load(command.eventId());
     TicketType ticketType = event.addTicketType(command.name(), command.price(), command.quota());
     eventRepository.save(event);
+    eventPublisher.publish(new TicketTypeAdded(command.eventId().value(), ticketType.id().value(),
+        command.quota().value()));
     return ticketType;
   }
 

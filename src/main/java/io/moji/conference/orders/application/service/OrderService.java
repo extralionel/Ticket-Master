@@ -11,11 +11,13 @@ import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.application.port.out.TicketCatalogue;
 import io.moji.conference.orders.application.port.out.TicketOffer;
+import io.moji.conference.orders.application.port.out.TicketReservations;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.OrderLine;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Quantity;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -32,13 +34,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrdersForEventUseCase {
 
+  private static final Duration RESERVATION_TTL = Duration.ofMinutes(15);
+
   private final OrderRepository repository;
   private final TicketCatalogue catalogue;
+  private final TicketReservations reservations;
+
   private final Clock clock;
 
-  public OrderService(OrderRepository repository, TicketCatalogue catalogue, Clock clock) {
+  public OrderService(OrderRepository repository, TicketCatalogue catalogue,
+      TicketReservations reservations, Clock clock) {
     this.repository = repository;
     this.catalogue = catalogue;
+    this.reservations = reservations;
     this.clock = clock;
   }
 
@@ -77,7 +85,15 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
         })
         .toList();
 
+    Instant now = Instant.now(clock);
     Order order = Order.place(command.buyerEmail(), command.eventId(), lines, Instant.now(clock));
+
+    Instant reservedUntil = now.plus(RESERVATION_TTL);
+    Map<UUID, Integer> quantities = order.getLines().stream()
+        .collect(Collectors.toMap(OrderLine::ticketTypeId, line -> line.quantity().value()));
+    reservations.reserve(order.getId().value(), quantities, reservedUntil);
+    order.reserve(reservedUntil);
+
     return repository.save(order);
   }
 

@@ -13,6 +13,7 @@ public record OrderResponse(
     String buyerEmail,
     UUID eventId,
     String status,
+    Instant reservedUntil,
     BigDecimal total,
     Instant createdAt,
     List<LineResponse> lines) {
@@ -33,6 +34,7 @@ public record OrderResponse(
         order.getBuyerEmail(),
         order.getEventId(),
         statusName(order.getStatus()),
+        reservedUntil(order.getStatus()),
         order.total().amount(),
         order.getCreatedAt(),
         order.getLines().stream().map(LineResponse::from).toList());
@@ -48,5 +50,10 @@ public record OrderResponse(
       case OrderStatus.Cancelled _ -> "CANCELLED";
       case OrderStatus.Expired _ -> "EXPIRED";
     };
+  }
+
+  // Only a Reserved order has an expiry; null otherwise (omitted from the JSON if you configure it)
+  private static Instant reservedUntil(OrderStatus status) {
+    return status instanceof OrderStatus.Reserved(Instant until) ? until : null;
   }
 }

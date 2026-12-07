@@ -1,5 +1,17 @@
 package io.moji.conference.inventory.api;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+/** What other modules may ask inventory. */
 public interface InventoryApi {
 
+  /**
+   * Reserves every requested quantity for the order, or none of them.
+   *
+   * @param quantities ticket type id -> number of tickets
+   * @throws InsufficientStockException if any ticket type doesn't have enough tickets left
+   */
+  void reserve(UUID orderId, Map<UUID, Integer> quantities, Instant expiresAt);
 }

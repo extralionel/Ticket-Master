@@ -65,3 +65,8 @@ FROM generate_series(1, 10) AS e
                             (2, 'VIP', 249.00, 50),
                             (3, 'Early Bird', 59.00, 100)) AS t(idx, name, price, quota)
     ON CONFLICT (id) DO NOTHING;
+
+-- Inventory: live stock for every sample ticket type (dev only)
+INSERT INTO ticket_stock (ticket_type_id, event_id, quota, reserved, sold)
+SELECT id, event_id, quota, 0, 0 FROM ticket_type
+    ON CONFLICT (ticket_type_id) DO NOTHING;

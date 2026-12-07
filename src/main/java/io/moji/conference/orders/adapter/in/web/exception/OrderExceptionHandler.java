@@ -1,6 +1,7 @@
 package io.moji.conference.orders.adapter.in.web.exception;
 
 import io.moji.conference.orders.application.exception.EventNotOnSaleException;
+import io.moji.conference.orders.application.exception.NotEnoughTicketsException;
 import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
 import io.moji.conference.orders.domain.exception.OrderException;
@@ -37,6 +38,12 @@ public class OrderExceptionHandler {
   @ExceptionHandler(OrderException.class)
   ProblemDetail handleOrderRule(OrderException ex) {
     return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Order rule violated", ex);
+  }
+
+  // 409: not enough tickets left right now (depends on the current stock)
+  @ExceptionHandler(NotEnoughTicketsException.class)
+  ProblemDetail handleNotEnoughTickets(NotEnoughTicketsException ex) {
+    return problem(HttpStatus.CONFLICT, "Not enough tickets", ex);
   }
 
   private static ProblemDetail problem(HttpStatus status, String title, RuntimeException ex) {
