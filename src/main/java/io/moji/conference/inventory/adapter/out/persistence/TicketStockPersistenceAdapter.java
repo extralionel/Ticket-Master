@@ -21,9 +21,20 @@ public class TicketStockPersistenceAdapter implements TicketStockRepository {
   @Override
   public List<TicketStock> findAllById(Collection<UUID> ticketTypeIds) {
     return repository.findAllById(ticketTypeIds).stream()
-        .map(entity -> TicketStock.reconstitute(entity.getId(), entity.getEventId(),
-            entity.getQuota(), entity.getReserved(), entity.getSold()))
+        .map(TicketStockPersistenceAdapter::toDomain)
         .toList();
+  }
+
+  @Override
+  public List<TicketStock> findAllByIdForUpdate(Collection<UUID> ticketTypeIds) {
+    return repository.findAllByIdForUpdate(ticketTypeIds).stream()
+        .map(TicketStockPersistenceAdapter::toDomain)
+        .toList();
+  }
+
+  @Override
+  public boolean tryReserve(UUID ticketTypeId, int quantity) {
+    return repository.tryReserve(ticketTypeId, quantity) == 1;
   }
 
   @Override
@@ -40,5 +51,10 @@ public class TicketStockPersistenceAdapter implements TicketStockRepository {
         .orElseGet(() -> new TicketStockEntity(stock.ticketTypeId(), stock.eventId(), stock.quota()));
     entity.updateCounters(stock.reserved(), stock.sold());
     repository.save(entity);
+  }
+
+  private static TicketStock toDomain(TicketStockEntity entity) {
+    return TicketStock.reconstitute(entity.getId(), entity.getEventId(),
+        entity.getQuota(), entity.getReserved(), entity.getSold());
   }
 }

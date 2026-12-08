@@ -1,5 +1,7 @@
 package io.moji.conference.orders.application.service;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.moji.conference.orders.application.exception.EventNotOnSaleException;
 import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
@@ -27,6 +29,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,14 +44,19 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
   private final TicketCatalogue catalogue;
   private final TicketReservations reservations;
 
+  private final Counter placeOrderAttempts;
   private final Clock clock;
 
   public OrderService(OrderRepository repository, TicketCatalogue catalogue,
-      TicketReservations reservations, Clock clock) {
+      TicketReservations reservations, Clock clock, MeterRegistry meterRegistry) {
     this.repository = repository;
     this.catalogue = catalogue;
     this.reservations = reservations;
+
     this.clock = clock;
+    this.placeOrderAttempts = Counter.builder("orders.place.attempts")
+        .description("Invocations of placeOrder, retries included")
+        .register(meterRegistry);
   }
 
   @Override
@@ -56,9 +65,17 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
     return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
   }
 
+  // Retry is the OUTER advice: each attempt runs in a fresh transaction that re-reads the stock.
+  // Only optimistic conflicts are retried: retrying "not enough tickets" would be pointless.
+  // Up to 5 attempts, waiting 20 ms, 40 ms, 80 ms... (max 200 ms) with jitter, so retries
+  // don't all collide again at the same instant
   @Override
   @Transactional
+  @Retryable(includes = OptimisticLockingFailureException.class,
+      maxRetries = 4, delay = 20, jitter = 10, multiplier = 2, maxDelay = 200)
   public Order placeOrder(PlaceOrderCommand command) {
+    placeOrderAttempts.increment();
+
     Set<UUID> requested = command.lines().stream()
         .map(Line::ticketTypeId)
         .collect(Collectors.toSet());

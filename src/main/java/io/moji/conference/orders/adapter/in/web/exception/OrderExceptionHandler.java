@@ -6,6 +6,7 @@ import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
 import io.moji.conference.orders.domain.exception.OrderException;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,6 +45,16 @@ public class OrderExceptionHandler {
   @ExceptionHandler(NotEnoughTicketsException.class)
   ProblemDetail handleNotEnoughTickets(NotEnoughTicketsException ex) {
     return problem(HttpStatus.CONFLICT, "Not enough tickets", ex);
+  }
+
+  // 409: still conflicting after every retry (extreme contention). Tickets may be left:
+  // the client can simply try again
+  @ExceptionHandler(OptimisticLockingFailureException.class)
+  ProblemDetail handleContention(OptimisticLockingFailureException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+        "Too many people are buying these tickets right now. Please try again.");
+    problem.setTitle("High demand");
+    return problem;
   }
 
   private static ProblemDetail problem(HttpStatus status, String title, RuntimeException ex) {

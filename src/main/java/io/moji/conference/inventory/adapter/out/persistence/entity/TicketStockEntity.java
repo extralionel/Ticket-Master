@@ -7,6 +7,7 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.UUID;
 import org.springframework.data.domain.Persistable;
 
@@ -28,6 +29,11 @@ public class TicketStockEntity implements Persistable<UUID> {
 
   @Column(nullable = false)
   private int sold;
+
+  // Hibernate adds "AND version = ?" to every UPDATE and increments it
+  @Version
+  @Column(nullable = false)
+  private long version;
 
   @Transient
   private boolean isNew = true;

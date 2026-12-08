@@ -14,3 +14,7 @@ logging:
     # Every SQL statement Hibernate runs, and the values bound to its parameters
     org.hibernate.SQL: debug
     org.hibernate.orm.jdbc.bind: trace
+
+ticketflow:
+  inventory:
+    locking: OPTIMISTIC
