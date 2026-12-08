@@ -1,4 +1,4 @@
-package io.moji.conference.orders.application.port.out.inventory;
+package io.moji.conference.orders.adapter.out.inventory;
 
 import io.moji.conference.inventory.api.InsufficientStockException;
 import io.moji.conference.inventory.api.InventoryApi;
@@ -25,4 +25,9 @@ public class InventoryReservationAdapter implements TicketReservations {
     } catch (InsufficientStockException e) {
       throw new NotEnoughTicketsException(e.ticketTypeId(), e.requested(), e.available());
     }  }
+
+  @Override
+  public void release(UUID orderId) {
+    inventory.release(orderId);
+  }
 }

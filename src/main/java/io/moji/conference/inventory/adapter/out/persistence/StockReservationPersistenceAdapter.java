@@ -6,6 +6,7 @@ import io.moji.conference.inventory.adapter.out.persistence.repository.SpringDat
 import io.moji.conference.inventory.application.port.out.StockReservationRepository;
 import io.moji.conference.inventory.domain.StockReservation;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,5 +26,21 @@ public class StockReservationPersistenceAdapter implements StockReservationRepos
             reservation.quantity(),
             reservation.expiresAt()))
         .toList());
+  }
+
+  @Override
+  public List<StockReservation> lockByOrderId(UUID orderId) {
+    return repository.lockByOrderId(orderId).stream()
+        .map(entity -> new StockReservation(
+            entity.getId().getOrderId(),
+            entity.getId().getTicketTypeId(),
+            entity.getQuantity(),
+            entity.getExpiresAt()))
+        .toList();
+  }
+
+  @Override
+  public void deleteByOrderId(UUID orderId) {
+    repository.deleteByOrderId(orderId);
   }
 }

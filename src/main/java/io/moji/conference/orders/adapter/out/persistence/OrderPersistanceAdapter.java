@@ -6,6 +6,7 @@ import io.moji.conference.orders.adapter.out.persistence.repository.SpringDataOr
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.id.OrderId;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,6 +45,18 @@ public class OrderPersistanceAdapter implements OrderRepository {
   @Transactional(readOnly = true)
   public List<Order> findCancellableByEventId(UUID eventId) {
     return repository.findByEventIdAndStatusIn(eventId, CANCELLABLE_STATUSES).stream()
+        .map(OrderEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<Order> lockOverdueReservations(Instant now, int limit) {
+    List<UUID> ids = repository.lockOverdueReservationIds(now, limit);
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+
+    return repository.findByIdIn(ids).stream()
         .map(OrderEntityMapper::toDomain)
         .toList();
   }

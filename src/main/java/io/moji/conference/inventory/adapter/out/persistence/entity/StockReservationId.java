@@ -25,6 +25,14 @@ public class StockReservationId implements Serializable {
     this.ticketTypeId = ticketTypeId;
   }
 
+  public UUID getOrderId() {
+    return orderId;
+  }
+
+  public UUID getTicketTypeId() {
+    return ticketTypeId;
+  }
+
   @Override
   public boolean equals(Object other) {
     return other instanceof StockReservationId that

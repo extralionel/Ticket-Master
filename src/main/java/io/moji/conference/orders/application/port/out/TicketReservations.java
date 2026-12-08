@@ -12,4 +12,7 @@ public interface TicketReservations {
    * @throws io.moji.conference.orders.application.exception.NotEnoughTicketsException
    */
   void reserve(UUID orderId, Map<UUID, Integer> quantities, Instant until);
+
+  /** Returns the order's tickets to stock. Idempotent. */
+  void release(UUID orderId);
 }

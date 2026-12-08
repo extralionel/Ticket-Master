@@ -18,4 +18,7 @@ public interface TicketStockRepository {
   boolean existsById(UUID ticketTypeId);
 
   void save(TicketStock stock);
+
+  /** Atomically returns tickets to stock. False if the counter is lower than the quantity. */
+  boolean tryRelease(UUID ticketTypeId, int quantity);
 }

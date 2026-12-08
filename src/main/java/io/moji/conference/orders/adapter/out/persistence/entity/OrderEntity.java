@@ -10,6 +10,7 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,10 @@ public class OrderEntity implements Persistable<UUID> {
   @ElementCollection
   @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
   private List<OrderLineEmbeddable> lines = new ArrayList<>();
+
+  @Version
+  @Column(nullable = false)
+  private long version;
 
   @Transient
   private boolean isNew = true;

@@ -16,6 +16,8 @@ import io.moji.conference.orders.application.port.out.TicketOffer;
 import io.moji.conference.orders.application.port.out.TicketReservations;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.OrderLine;
+import io.moji.conference.orders.domain.OrderStatus;
+import io.moji.conference.orders.domain.OrderStatus.Reserved;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Quantity;
 import java.time.Clock;
@@ -29,6 +31,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
@@ -38,21 +41,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrdersForEventUseCase {
 
-  private static final Duration RESERVATION_TTL = Duration.ofMinutes(15);
 
   private final OrderRepository repository;
   private final TicketCatalogue catalogue;
   private final TicketReservations reservations;
 
+  private final Duration reservationTtl;
   private final Counter placeOrderAttempts;
   private final Clock clock;
 
   public OrderService(OrderRepository repository, TicketCatalogue catalogue,
-      TicketReservations reservations, Clock clock, MeterRegistry meterRegistry) {
+      TicketReservations reservations, Clock clock, MeterRegistry meterRegistry,
+      @Value("${ticketflow.orders.reservation-ttl:15m}") Duration reservationTtl) {
     this.repository = repository;
     this.catalogue = catalogue;
     this.reservations = reservations;
 
+    this.reservationTtl = reservationTtl;
     this.clock = clock;
     this.placeOrderAttempts = Counter.builder("orders.place.attempts")
         .description("Invocations of placeOrder, retries included")
@@ -105,7 +110,7 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
     Instant now = Instant.now(clock);
     Order order = Order.place(command.buyerEmail(), command.eventId(), lines, Instant.now(clock));
 
-    Instant reservedUntil = now.plus(RESERVATION_TTL);
+    Instant reservedUntil = now.plus(reservationTtl);
     Map<UUID, Integer> quantities = order.getLines().stream()
         .collect(Collectors.toMap(OrderLine::ticketTypeId, line -> line.quantity().value()));
     reservations.reserve(order.getId().value(), quantities, reservedUntil);
@@ -120,10 +125,15 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
     Instant now = Instant.now(clock);
 
     List<Order> orders = repository.findCancellableByEventId(eventId);
-    orders.forEach(order -> {
+    for (Order order : orders) {
+      boolean holdsTickets = order.getStatus() instanceof Reserved;
       order.cancel(reason, now);
+      if (holdsTickets) {
+        reservations.release(order.getId().value());
+      }
+
       repository.save(order);
-    });
+    }
 
     return orders.size();
   }

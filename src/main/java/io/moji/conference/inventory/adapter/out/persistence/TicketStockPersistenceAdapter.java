@@ -53,6 +53,11 @@ public class TicketStockPersistenceAdapter implements TicketStockRepository {
     repository.save(entity);
   }
 
+  @Override
+  public boolean tryRelease(UUID ticketTypeId, int quantity) {
+    return repository.tryRelease(ticketTypeId, quantity) == 1;
+  }
+
   private static TicketStock toDomain(TicketStockEntity entity) {
     return TicketStock.reconstitute(entity.getId(), entity.getEventId(),
         entity.getQuota(), entity.getReserved(), entity.getSold());

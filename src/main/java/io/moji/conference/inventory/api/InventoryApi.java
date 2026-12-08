@@ -14,4 +14,10 @@ public interface InventoryApi {
    * @throws InsufficientStockException if any ticket type doesn't have enough tickets left
    */
   void reserve(UUID orderId, Map<UUID, Integer> quantities, Instant expiresAt);
+
+  /**
+   * Returns the order's held tickets to stock and deletes its reservations.
+   * Idempotent: releasing an order with no reservations left does nothing.
+   */
+  void release(UUID orderId);
 }
