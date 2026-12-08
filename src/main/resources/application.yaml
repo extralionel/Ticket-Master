@@ -9,6 +9,14 @@ spring:
       # Re-deliver publications that never completed (failures, crashes) when the app starts.
       # Fine with a single instance; with several, another instance may still be processing them
       republish-outstanding-events-on-restart: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Spring discovers Keycloak's public keys (JWKS) from here, on the FIRST request:
+          # the app starts even if Keycloak isn't up yet. In production, override it
+          # with SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+          issuer-uri: http://localhost:8180/realms/ticketflow
   jpa:
     open-in-view: false
     hibernate:

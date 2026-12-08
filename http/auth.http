@@ -1,0 +1,57 @@
+### Token for ana (buyer). DEV ONLY: password grant
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=ana&password=ana
+
+> {% client.global.set("anaToken", response.body.access_token); %}
+
+### Token for olga (organizer)
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=olga&password=olga
+
+> {% client.global.set("olgaToken", response.body.access_token); %}
+
+### Token for admin
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=admin&password=admin
+
+> {% client.global.set("adminToken", response.body.access_token); %}
+
+### Security checks: anonymous read is public (200)
+GET http://localhost:8080/api/events
+
+### Anonymous write: 401 + WWW-Authenticate: Bearer
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{ "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
+
+### Buyer creating a venue: 403
+POST http://localhost:8080/api/venues
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
+
+### Organizer creating a venue: 201
+POST http://localhost:8080/api/venues
+Authorization: Bearer {{olgaToken}}
+Content-Type: application/json
+
+{ "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
+
+### Tampered token: 401 with error="invalid_token"
+GET http://localhost:8080/api/orders/00000000-0000-7000-8000-000000000000
+Authorization: Bearer {{anaToken}}x
+
+### Actuator: health public, metrics admin only
+GET http://localhost:8080/actuator/health
+
+###
+GET http://localhost:8080/actuator/metrics
+Authorization: Bearer {{adminToken}}

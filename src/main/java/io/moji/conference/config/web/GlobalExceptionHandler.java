@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,6 +29,30 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+  // 401: who are you? No valid token. WWW-Authenticate tells the client how to authenticate
+  // (RFC 6750), and whether the token it sent was the problem
+  @ExceptionHandler(AuthenticationException.class)
+  ResponseEntity<ProblemDetail> handleUnauthenticated(AuthenticationException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
+        "A valid access token is required");
+    problem.setTitle("Unauthorized");
+    String challenge = ex instanceof InvalidBearerTokenException
+        ? "Bearer error=\"invalid_token\""
+        : "Bearer";
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        .header(HttpHeaders.WWW_AUTHENTICATE, challenge)
+        .body(problem);
+  }
+
+  // 403: we know who you are, but you're not allowed to do this
+  @ExceptionHandler(AccessDeniedException.class)
+  ProblemDetail handleForbidden(AccessDeniedException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+        "You don't have permission to perform this action");
+    problem.setTitle("Forbidden");
+    return problem;
+  }
 
   // 400: Bean Validation failed. Adds the list of invalid fields to the Problem Details body
   @Override

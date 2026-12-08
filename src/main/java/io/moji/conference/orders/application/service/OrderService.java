@@ -16,7 +16,6 @@ import io.moji.conference.orders.application.port.out.TicketOffer;
 import io.moji.conference.orders.application.port.out.TicketReservations;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.OrderLine;
-import io.moji.conference.orders.domain.OrderStatus;
 import io.moji.conference.orders.domain.OrderStatus.Reserved;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Quantity;
@@ -121,6 +120,8 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
 
   @Override
   @Transactional
+  @Retryable(includes = OptimisticLockingFailureException.class,
+      maxRetries = 3, delay = 50, jitter = 25, multiplier = 2)
   public int cancelOrdersForEvent(UUID eventId, String reason) {
     Instant now = Instant.now(clock);
 

@@ -1,0 +1,57 @@
+{
+  "realm": "ticketflow",
+  "enabled": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "organizer", "description": "Creates and manages events" },
+      { "name": "buyer", "description": "Buys tickets" },
+      { "name": "admin", "description": "Operates the platform" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ticketflow-api",
+      "name": "TicketFlow API (development)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "attributes": {
+        "description": "DEV ONLY: password grant for .http files. Deprecated by OAuth 2.1, never enable it in production"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "ana",
+      "enabled": true,
+      "email": "ana@example.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Buyer",
+      "credentials": [{ "type": "password", "value": "ana", "temporary": false }],
+      "realmRoles": ["buyer"]
+    },
+    {
+      "username": "olga",
+      "enabled": true,
+      "email": "olga@example.com",
+      "emailVerified": true,
+      "firstName": "Olga",
+      "lastName": "Organizer",
+      "credentials": [{ "type": "password", "value": "olga", "temporary": false }],
+      "realmRoles": ["organizer"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "firstName": "Platform",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "realmRoles": ["admin"]
+    }
+  ]
+}

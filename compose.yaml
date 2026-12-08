@@ -1,5 +1,21 @@
 name: ticket-master
 services:
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.8.2'
+    command: [ "start-dev", "--import-realm" ]
+    environment:
+      # Admin console user, in the "master" realm (not in ticketflow)
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Every token's issuer ("iss") will be http://localhost:8180/realms/ticketflow.
+      # It must match spring.security.oauth2.resourceserver.jwt.issuer-uri EXACTLY
+      KC_HOSTNAME: http://localhost:8180
+    ports:
+      # FIXED port, unlike Postgres: Spring Boot has no service connection for Keycloak,
+      # so it can't discover a random port, and the issuer URL is baked into every token
+      - "8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
   postgres:
     # Minor version pinned: a docker pull never changes the version silently
     image: 'postgres:18.7'
