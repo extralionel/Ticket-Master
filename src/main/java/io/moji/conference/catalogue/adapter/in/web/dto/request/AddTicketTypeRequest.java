@@ -1,5 +1,6 @@
 package io.moji.conference.catalogue.adapter.in.web.dto.request;
 
+import io.moji.conference.catalogue.application.port.in.command.Actor;
 import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
 import io.moji.conference.catalogue.domain.id.EventId;
 import io.moji.conference.catalogue.domain.model.Money;
@@ -18,7 +19,7 @@ public record AddTicketTypeRequest(
     @NotNull @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal price,
     @NotNull @Positive Integer quota) {
 
-  public AddTicketTypeCommand toCommand(UUID eventId) {
-    return new AddTicketTypeCommand(new EventId(eventId), name, new Money(price), new Quota(quota));
+  public AddTicketTypeCommand toCommand(UUID eventId, Actor actor) {
+    return new AddTicketTypeCommand(new EventId(eventId), name, new Money(price), new Quota(quota), actor);
   }
 }

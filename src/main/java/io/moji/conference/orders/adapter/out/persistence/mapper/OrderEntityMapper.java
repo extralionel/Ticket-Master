@@ -11,6 +11,7 @@ import io.moji.conference.orders.domain.OrderStatus.Expired;
 import io.moji.conference.orders.domain.OrderStatus.Paid;
 import io.moji.conference.orders.domain.OrderStatus.Pending;
 import io.moji.conference.orders.domain.OrderStatus.Reserved;
+import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Money;
 import io.moji.conference.orders.domain.model.Quantity;
@@ -33,6 +34,7 @@ public final class OrderEntityMapper {
 
     return Order.reconstitute(
         new OrderId(entity.getId()),
+        new BuyerId(entity.getBuyerId()),
         entity.getBuyerEmail(),
         entity.getEventId(),
         lines,
@@ -48,7 +50,7 @@ public final class OrderEntityMapper {
             line.unitPrice().amount(),
             line.quantity().value()))
         .toList();
-    OrderEntity entity = new OrderEntity(order.getId().value(), order.getBuyerEmail(),
+    OrderEntity entity = new OrderEntity(order.getId().value(), order.getBuyerId().value(), order.getBuyerEmail(),
         order.getEventId(), order.getCreatedAt(), lines);
     copyState(order, entity);
     return entity;

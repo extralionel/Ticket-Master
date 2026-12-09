@@ -1,6 +1,7 @@
 package io.moji.conference.catalogue.adapter.in.web.dto.request;
 
 import io.moji.conference.catalogue.application.port.in.command.CreateEventCommand;
+import io.moji.conference.catalogue.domain.id.OrganizerId;
 import io.moji.conference.catalogue.domain.id.VenueId;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
@@ -15,7 +16,8 @@ public record CreateEventRequest(
     @Size(max = 2000) String description,
     @NotNull @Future Instant startsAt) {
 
-  public CreateEventCommand toCommand() {
-    return new CreateEventCommand(new VenueId(venueId), name, description, startsAt);
+  // CreateEventRequest
+  public CreateEventCommand toCommand(OrganizerId organizerId) {
+    return new CreateEventCommand(organizerId, new VenueId(venueId), name, description, startsAt);
   }
 }

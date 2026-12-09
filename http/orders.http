@@ -150,3 +150,27 @@ Content-Type: application/json
   "eventId": "01950000-0000-7000-8000-000000000102",
   "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 1 }]
 }
+
+### Ownership: ana places an order (no email in the body: it comes from her token)
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }]
+}
+
+> {% client.global.set("anaOrderId", response.body.id); %}
+
+### ana reads her order: 200
+GET http://localhost:8080/api/orders/{{anaOrderId}}
+Authorization: Bearer {{anaToken}}
+
+### bruno reads ana's order: 404 (not 403: the id's existence is not revealed)
+GET http://localhost:8080/api/orders/{{anaOrderId}}
+Authorization: Bearer {{brunoToken}}
+
+### My orders: only ana's, newest first
+GET http://localhost:8080/api/orders?limit=10
+Authorization: Bearer {{anaToken}}

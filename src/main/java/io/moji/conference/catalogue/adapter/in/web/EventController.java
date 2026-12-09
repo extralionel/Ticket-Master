@@ -7,6 +7,7 @@ import io.moji.conference.catalogue.adapter.in.web.dto.response.EventResponse;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.EventSummaryResponse;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.PageResponse;
 import io.moji.conference.catalogue.adapter.in.web.dto.response.TicketTypeResponse;
+import io.moji.conference.catalogue.application.port.in.command.Actor;
 import io.moji.conference.catalogue.application.port.in.query.GetEventQuery;
 import io.moji.conference.catalogue.application.port.in.query.SearchEventQuery;
 import io.moji.conference.catalogue.application.port.in.usecase.AddTicketTypeUseCase;
@@ -16,11 +17,13 @@ import io.moji.conference.catalogue.application.port.in.usecase.PublishEventUseC
 import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.id.EventId;
+import io.moji.conference.catalogue.domain.id.OrganizerId;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -55,8 +58,9 @@ public class EventController {
 
   @PostMapping
   ResponseEntity<EventResponse> create(@Valid @RequestBody CreateEventRequest request,
-      UriComponentsBuilder uriBuilder) {
-    Event event = createEvent.createEvent(request.toCommand());
+      JwtAuthenticationToken authentication, UriComponentsBuilder uriBuilder) {
+    OrganizerId organizer = new OrganizerId(Actors.from(authentication).userId());
+    Event event = createEvent.createEvent(request.toCommand(organizer));
     URI location = uriBuilder.path("/api/events/{id}").buildAndExpand(event.id().value()).toUri();
     return ResponseEntity.created(location).body(EventResponse.from(event));
   }
@@ -73,19 +77,19 @@ public class EventController {
 
   @PostMapping("/{id}/ticket-types")
   ResponseEntity<TicketTypeResponse> addTicketType(@PathVariable UUID id,
-      @Valid @RequestBody AddTicketTypeRequest request) {
-    TicketType ticketType = addTicketType.addTicketType(request.toCommand(id));
+      @Valid @RequestBody AddTicketTypeRequest request, JwtAuthenticationToken authentication) {
+    TicketType ticketType = addTicketType.addTicketType(request.toCommand(id, Actors.from(authentication)));
     return ResponseEntity.status(HttpStatus.CREATED).body(TicketTypeResponse.from(ticketType));
   }
 
   // State transitions as actions: "publish" is not a field the client may set freely
   @PostMapping("/{id}/publish")
-  EventResponse publish(@PathVariable UUID id) {
-    return EventResponse.from(publishEvent.publishEvent(new EventId(id)));
+  EventResponse publish(@PathVariable UUID id, JwtAuthenticationToken authentication) {
+    return EventResponse.from(publishEvent.publishEvent(new EventId(id), Actors.from(authentication)));
   }
 
   @PostMapping("/{id}/cancel")
-  EventResponse cancel(@PathVariable UUID id) {
-    return EventResponse.from(cancelEvent.cancel(new EventId(id)));
+  EventResponse cancel(@PathVariable UUID id, JwtAuthenticationToken authentication) {
+    return EventResponse.from(cancelEvent.cancel(new EventId(id), Actors.from(authentication)));
   }
 }

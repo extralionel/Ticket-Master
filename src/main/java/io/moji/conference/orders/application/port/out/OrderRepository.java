@@ -1,6 +1,7 @@
 package io.moji.conference.orders.application.port.out;
 
 import io.moji.conference.orders.domain.Order;
+import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import java.time.Instant;
 import java.util.List;
@@ -19,4 +20,6 @@ public interface OrderRepository {
    * transaction ends. Rows locked by someone else are skipped, not waited for.
    */
   List<Order> lockOverdueReservations(Instant now, int limit);
+
+  List<Order> findByBuyer(BuyerId buyerId, int limit);
 }

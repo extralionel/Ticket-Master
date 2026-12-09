@@ -23,6 +23,7 @@ class SecurityConfig {
             .requestMatchers(HttpMethod.GET, "/api/events/**", "/api/venues/**").permitAll()
             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
             .requestMatchers("/error").permitAll()  // otherwise a 500 or 404 would turn into 401
+            .requestMatchers(HttpMethod.POST, "/api/venues/*/cancel-upcoming-events").hasRole("ADMIN")
             .requestMatchers(HttpMethod.POST, "/api/events/**", "/api/venues/**").hasRole("ORGANIZER")
             .requestMatchers("/api/orders/**").hasRole("BUYER")
             .requestMatchers("/actuator/**", "/api/lab/**").hasRole("ADMIN")

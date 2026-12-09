@@ -5,9 +5,11 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.moji.conference.orders.application.exception.EventNotOnSaleException;
 import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
+import io.moji.conference.orders.application.port.in.command.Actor;
 import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand;
 import io.moji.conference.orders.application.port.in.command.PlaceOrderCommand.Line;
 import io.moji.conference.orders.application.port.in.query.GetOrderQuery;
+import io.moji.conference.orders.application.port.in.query.ListOrdersQuery;
 import io.moji.conference.orders.application.port.in.usecase.CancelOrdersForEventUseCase;
 import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
 import io.moji.conference.orders.application.port.out.OrderRepository;
@@ -17,6 +19,7 @@ import io.moji.conference.orders.application.port.out.TicketReservations;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.OrderLine;
 import io.moji.conference.orders.domain.OrderStatus.Reserved;
+import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Quantity;
 import java.time.Clock;
@@ -38,7 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
-public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrdersForEventUseCase {
+public class OrderService implements PlaceOrderUseCase, GetOrderQuery, ListOrdersQuery, CancelOrdersForEventUseCase {
 
 
   private final OrderRepository repository;
@@ -65,8 +68,12 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
 
   @Override
   @Transactional(readOnly = true)
-  public Order getOrder(OrderId id) {
-    return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+  public Order getOrder(OrderId id, Actor actor) {
+    Order order = repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+    if (!actor.admin() && !order.isOwnedBy(new BuyerId(actor.userId()))) {
+      throw new OrderNotFoundException(id);
+    }
+    return order;
   }
 
   // Retry is the OUTER advice: each attempt runs in a fresh transaction that re-reads the stock.
@@ -107,7 +114,7 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
         .toList();
 
     Instant now = Instant.now(clock);
-    Order order = Order.place(command.buyerEmail(), command.eventId(), lines, Instant.now(clock));
+    Order order = Order.place(command.buyerId(), command.buyerEmail(), command.eventId(), lines, now);
 
     Instant reservedUntil = now.plus(reservationTtl);
     Map<UUID, Integer> quantities = order.getLines().stream()
@@ -137,5 +144,11 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, CancelOrd
     }
 
     return orders.size();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Order> listOrders(BuyerId buyerId, int limit) {
+    return repository.findByBuyer(buyerId, limit);
   }
 }

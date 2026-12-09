@@ -1,5 +1,6 @@
 package io.moji.conference.catalogue.adapter.in.web.exception;
 
+import io.moji.conference.catalogue.application.exception.EventAccessDeniedException;
 import io.moji.conference.catalogue.application.exception.EventNotFoundException;
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
 import io.moji.conference.catalogue.domain.exception.CatalogueException;
@@ -27,6 +28,14 @@ public class CatalogueExceptionHandler {
   ProblemDetail handleBusinessRule(CatalogueException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     problem.setTitle("Business rule violated");
+    return problem;
+  }
+
+  // 403: authenticated organizer, but not this event's organizer
+  @ExceptionHandler(EventAccessDeniedException.class)
+  ProblemDetail handleAccessDenied(EventAccessDeniedException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    problem.setTitle("Forbidden");
     return problem;
   }
 }

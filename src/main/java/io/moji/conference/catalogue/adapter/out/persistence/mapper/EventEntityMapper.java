@@ -5,6 +5,7 @@ import io.moji.conference.catalogue.adapter.out.persistence.entity.TicketTypeEnt
 import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.id.EventId;
+import io.moji.conference.catalogue.domain.id.OrganizerId;
 import io.moji.conference.catalogue.domain.id.TicketTypeId;
 import io.moji.conference.catalogue.domain.id.VenueId;
 import io.moji.conference.catalogue.domain.model.Money;
@@ -30,16 +31,17 @@ public class EventEntityMapper {
     return Event.reconstitute(
         new EventId(entity.getId()),
         new VenueId(entity.getVenueId()),
+        new OrganizerId(entity.getOrganizerId()),
         entity.getName(),
         entity.getDescription(),
         entity.getStartsAt(),
         entity.getStatus(),
-        ticketTypes
-    );
+        ticketTypes);
   }
 
   /** Copies the domain state onto a new or already managed entity. */
   public static void copyToEntity(Event event, EventEntity entity) {
+    entity.setOrganizerId(event.organizerId().value());
     entity.update(
         event.venueId().value(),
         event.name(),

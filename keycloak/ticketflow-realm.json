@@ -24,32 +24,37 @@
   ],
   "users": [
     {
-      "username": "ana",
-      "enabled": true,
-      "email": "ana@example.com",
-      "emailVerified": true,
-      "firstName": "Ana",
-      "lastName": "Buyer",
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "username": "ana", "enabled": true, "email": "ana@example.com", "emailVerified": true,
+      "firstName": "Ana", "lastName": "Buyer",
       "credentials": [{ "type": "password", "value": "ana", "temporary": false }],
       "realmRoles": ["buyer"]
     },
     {
-      "username": "olga",
-      "enabled": true,
-      "email": "olga@example.com",
-      "emailVerified": true,
-      "firstName": "Olga",
-      "lastName": "Organizer",
+      "id": "a0000000-0000-4000-8000-000000000002",
+      "username": "bruno", "enabled": true, "email": "bruno@example.com", "emailVerified": true,
+      "firstName": "Bruno", "lastName": "Buyer",
+      "credentials": [{ "type": "password", "value": "bruno", "temporary": false }],
+      "realmRoles": ["buyer"]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "username": "olga", "enabled": true, "email": "olga@example.com", "emailVerified": true,
+      "firstName": "Olga", "lastName": "Organizer",
       "credentials": [{ "type": "password", "value": "olga", "temporary": false }],
       "realmRoles": ["organizer"]
     },
     {
-      "username": "admin",
-      "enabled": true,
-      "email": "admin@example.com",
-      "emailVerified": true,
-      "firstName": "Platform",
-      "lastName": "Admin",
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "username": "oscar", "enabled": true, "email": "oscar@example.com", "emailVerified": true,
+      "firstName": "Oscar", "lastName": "Organizer",
+      "credentials": [{ "type": "password", "value": "oscar", "temporary": false }],
+      "realmRoles": ["organizer"]
+    },
+    {
+      "id": "c0000000-0000-4000-8000-000000000001",
+      "username": "admin", "enabled": true, "email": "admin@example.com", "emailVerified": true,
+      "firstName": "Platform", "lastName": "Admin",
       "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
       "realmRoles": ["admin"]
     }

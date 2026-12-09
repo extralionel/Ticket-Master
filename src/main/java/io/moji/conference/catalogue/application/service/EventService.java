@@ -2,8 +2,10 @@ package io.moji.conference.catalogue.application.service;
 
 import io.moji.conference.catalogue.api.events.EventCancelled;
 import io.moji.conference.catalogue.api.events.TicketTypeAdded;
+import io.moji.conference.catalogue.application.exception.EventAccessDeniedException;
 import io.moji.conference.catalogue.application.exception.EventNotFoundException;
 import io.moji.conference.catalogue.application.exception.VenueNotFoundException;
+import io.moji.conference.catalogue.application.port.in.command.Actor;
 import io.moji.conference.catalogue.application.port.in.command.AddTicketTypeCommand;
 import io.moji.conference.catalogue.application.port.in.command.CreateEventCommand;
 import io.moji.conference.catalogue.application.port.in.query.GetEventQuery;
@@ -18,6 +20,7 @@ import io.moji.conference.catalogue.domain.Event;
 import io.moji.conference.catalogue.domain.TicketType;
 import io.moji.conference.catalogue.domain.Venue;
 import io.moji.conference.catalogue.domain.id.EventId;
+import io.moji.conference.catalogue.domain.id.OrganizerId;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -49,7 +52,7 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
 
   @Override
   public TicketType addTicketType(AddTicketTypeCommand command) {
-    Event event = load(command.eventId());
+    Event event = loadManageable(command.eventId(), command.actor());
     TicketType ticketType = event.addTicketType(command.name(), command.price(), command.quota());
     eventRepository.save(event);
     eventPublisher.publish(new TicketTypeAdded(command.eventId().value(), ticketType.id().value(),
@@ -58,8 +61,8 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
   }
 
   @Override
-  public Event cancel(EventId id) {
-    Event event = load(id);
+  public Event cancel(EventId id, Actor actor) {
+    Event event = loadManageable(id, actor);
     event.cancel();
     Event save = eventRepository.save(event);
     eventPublisher.publish(new EventCancelled(id.value(), Instant.now(clock)));
@@ -72,19 +75,28 @@ public class EventService implements CreateEventUseCase, AddTicketTypeUseCase, P
     Venue venue = venueRepository.findById(command.venueId())
         .orElseThrow(() -> new VenueNotFoundException(command.venueId()));
 
-    Event event = Event.create(command.venueId(), command.name(), command.description(),
-        command.startsAt());
+    Event event = Event.create(command.organizerId(), command.venueId(), command.name(),
+        command.description(), command.startsAt());
     return eventRepository.save(event);
   }
 
   @Override
-  public Event publishEvent(EventId id) {
-    Event event = load(id);
+  public Event publishEvent(EventId id, Actor actor) {
+    Event event = loadManageable(id, actor);
     event.publish();
     return eventRepository.save(event);
   }
 
   private Event load(EventId id) {
     return eventRepository.findById(id).orElseThrow(() -> new EventNotFoundException(id));
+  }
+
+  private Event loadManageable(EventId id, Actor actor) {
+    Event event = load(id);
+    if (!actor.admin() && !event.isOrganizedBy(new OrganizerId(actor.userId()))) {
+      throw new EventAccessDeniedException(id);
+    }
+
+    return event;
   }
 }

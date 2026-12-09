@@ -7,6 +7,7 @@ import io.moji.conference.orders.domain.OrderStatus.Paid;
 import io.moji.conference.orders.domain.OrderStatus.Pending;
 import io.moji.conference.orders.domain.OrderStatus.Reserved;
 import io.moji.conference.orders.domain.exception.OrderException;
+import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Money;
 import java.time.Instant;
@@ -22,15 +23,17 @@ public class Order {
   public static final int MAX_TICKETS_PER_ORDER = 6;
 
   private final OrderId id;
+  private final BuyerId buyerId;
   private final String buyerEmail;
   private final UUID eventId;
   private final List<OrderLine> lines;
   private OrderStatus status;
   private final Instant createdAt;
 
-  private Order(OrderId id, String buyerEmail, UUID eventId, List<OrderLine> lines,
+  private Order(OrderId id, BuyerId buyerId, String buyerEmail, UUID eventId, List<OrderLine> lines,
       OrderStatus status, Instant createdAt) {
     this.id = Objects.requireNonNull(id, "Order id must not be null");
+    this.buyerId = Objects.requireNonNull(buyerId, "Buyer id must not be null");
     this.buyerEmail = validEmail(buyerEmail);
     this.eventId = Objects.requireNonNull(eventId, "Event id must not be null");
     this.lines = validLines(lines);
@@ -39,13 +42,21 @@ public class Order {
   }
 
   /** A new order always starts as Pending. */
-  public static Order place(String buyerEmail, UUID eventId, List<OrderLine> lines, Instant now) {
-    return new Order(OrderId.newId(), buyerEmail, eventId, lines, new Pending(), now);
+  public static Order place(BuyerId buyerId, String buyerEmail, UUID eventId, List<OrderLine> lines, Instant now) {
+    return new Order(OrderId.newId(),buyerId, buyerEmail, eventId, lines, new Pending(), now);
   }
 
-  public static Order reconstitute(OrderId id, String buyerEmail, UUID eventId,
+  public static Order reconstitute(OrderId id, BuyerId buyerId, String buyerEmail, UUID eventId,
       List<OrderLine> lines, OrderStatus status, Instant createdAt) {
-    return new Order(id, buyerEmail, eventId, lines, status, createdAt);
+    return new Order(id,buyerId, buyerEmail, eventId, lines, status, createdAt);
+  }
+
+  public boolean isOwnedBy(BuyerId candidate) {
+    return buyerId.equals(candidate);
+  }
+
+  public BuyerId getBuyerId() {
+    return buyerId;
   }
 
   public void reserve(Instant reservedUntil) {

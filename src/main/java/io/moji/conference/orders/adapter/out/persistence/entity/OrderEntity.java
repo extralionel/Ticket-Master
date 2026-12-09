@@ -29,6 +29,9 @@ public class OrderEntity implements Persistable<UUID> {
   @Column(name = "buyer_email", nullable = false, length = 254)
   private String buyerEmail;
 
+  @Column(name = "buyer_id", nullable = false)
+  private UUID buyerId;
+
   @Column(name = "event_id", nullable = false)
   private UUID eventId;
 
@@ -67,9 +70,10 @@ public class OrderEntity implements Persistable<UUID> {
     // Required by JPA
   }
 
-  public OrderEntity(UUID id, String buyerEmail, UUID eventId, Instant createdAt,
+  public OrderEntity(UUID id, UUID buyerId, String buyerEmail, UUID eventId, Instant createdAt,
       List<OrderLineEmbeddable> lines) {
     this.id = id;
+    this.buyerId = buyerId;
     this.buyerEmail = buyerEmail;
     this.eventId = eventId;
     this.createdAt = createdAt;

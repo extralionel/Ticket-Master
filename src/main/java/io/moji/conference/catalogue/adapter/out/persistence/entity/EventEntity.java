@@ -46,6 +46,9 @@ public class EventEntity implements Persistable<UUID> {
   @Column(nullable = false, length = 20)
   private EventStatus status;
 
+  @Column(name = "organizer_id", nullable = false)
+  private UUID organizerId;
+
   @Transient
   private boolean isNew = true;
 

@@ -5,11 +5,13 @@ import io.moji.conference.orders.adapter.out.persistence.mapper.OrderEntityMappe
 import io.moji.conference.orders.adapter.out.persistence.repository.SpringDataOrderRepository;
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.domain.Order;
+import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +59,14 @@ public class OrderPersistanceAdapter implements OrderRepository {
     }
 
     return repository.findByIdIn(ids).stream()
+        .map(OrderEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Order> findByBuyer(BuyerId buyerId, int limit) {
+    return repository.findByBuyerIdOrderByCreatedAtDesc(buyerId.value(), Limit.of(limit)).stream()
         .map(OrderEntityMapper::toDomain)
         .toList();
   }

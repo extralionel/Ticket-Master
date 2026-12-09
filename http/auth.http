@@ -55,3 +55,19 @@ GET http://localhost:8080/actuator/health
 ###
 GET http://localhost:8080/actuator/metrics
 Authorization: Bearer {{adminToken}}
+
+### Token for bruno (second buyer)
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=bruno&password=bruno
+
+> {% client.global.set("brunoToken", response.body.access_token); %}
+
+### Token for oscar (second organizer)
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=oscar&password=oscar
+
+> {% client.global.set("oscarToken", response.body.access_token); %}
