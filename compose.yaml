@@ -4,11 +4,8 @@ services:
     image: 'quay.io/keycloak/keycloak:26.8.2'
     command: [ "start-dev", "--import-realm" ]
     environment:
-      # Admin console user, in the "master" realm (not in ticketflow)
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # Every token's issuer ("iss") will be http://localhost:8180/realms/ticketflow.
-      # It must match spring.security.oauth2.resourceserver.jwt.issuer-uri EXACTLY
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:admin}
       KC_HOSTNAME: http://localhost:8180
     ports:
       # FIXED port, unlike Postgres: Spring Boot has no service connection for Keycloak,
@@ -21,8 +18,8 @@ services:
     image: 'postgres:18.7'
     environment:
       POSTGRES_DB: ticket
-      POSTGRES_USER: ticket
-      POSTGRES_PASSWORD: ticket
+      POSTGRES_USER: ${POSTGRES_USER:ticket}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:ticket}
     ports:
       # Container port only: Docker picks a free host port and Spring Boot discovers it
       - "5432"

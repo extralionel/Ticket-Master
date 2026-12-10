@@ -16,6 +16,8 @@ logging:
     org.hibernate.orm.jdbc.bind: trace
 
 ticketflow:
+  cors:
+    allowed-origins: http://localhost:5173
   inventory:
     locking: OPTIMISTIC
   orders:

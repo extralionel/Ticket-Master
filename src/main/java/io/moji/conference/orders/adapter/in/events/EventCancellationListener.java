@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class CatalogueEventsListener {
+public class EventCancellationListener {
   private final CancelOrdersForEventUseCase  cancelOrdersForEventUseCase;
 
-  public CatalogueEventsListener(CancelOrdersForEventUseCase cancelOrdersForEventUseCase) {
+  public EventCancellationListener(CancelOrdersForEventUseCase cancelOrdersForEventUseCase) {
     this.cancelOrdersForEventUseCase = cancelOrdersForEventUseCase;
   }
 

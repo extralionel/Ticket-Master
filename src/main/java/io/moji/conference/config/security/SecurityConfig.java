@@ -3,10 +3,12 @@ package io.moji.conference.config.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 class SecurityConfig {
@@ -17,6 +19,16 @@ class SecurityConfig {
         // Safe HERE: no cookies or sessions. The token travels in a header that a browser
         // never adds on its own, so a malicious site can't forge an authenticated request
         .csrf(csrf -> csrf.disable())
+        // Uses the CorsConfigurationSource bean. Preflights (OPTIONS) are answered here,
+        // before authentication: a browser never sends the token in a preflight
+        .cors(Customizer.withDefaults())
+        // Spring Security already adds: X-Content-Type-Options: nosniff, X-Frame-Options: DENY,
+        // Cache-Control: no-store..., and HSTS over HTTPS. For a JSON API we add:
+        .headers(headers -> headers
+            // Nothing in our responses should ever load or run anything, nor be framed
+            .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+            // Don't leak our URLs (which contain ids) to other sites
+            .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         // First matching rule wins: most specific first, "deny by default" last
         .authorizeHttpRequests(auth -> auth

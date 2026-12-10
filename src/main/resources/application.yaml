@@ -39,13 +39,31 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,modulith,metrics
+        # Only what we use. Every exposed endpoint is attack surface
+        include: health,info,metrics,modulith
   endpoint:
     health:
-      # Local development only: shows the state of each component (db, disk...)
-      show-details: always
-
+      # Anonymous callers see only {"status":"UP"}; ADMIN sees every component
+      show-details: when-authorized
+      roles: ADMIN
+      # /actuator/health/liveness and /actuator/health/readiness, for Kubernetes (Phase 8)
+      probes:
+        enabled: true
+      group:
+        readiness:
+          # Ready = able to serve traffic, which needs the database. Liveness must NOT include
+          # the database: if Postgres goes down, restarting the app wouldn't fix anything
+          include: readinessState,db
+  server:
+    error:
+      # Spring's /error page never leaks internals (these are the defaults, made explicit)
+      include-stacktrace: never
+      include-message: never
+      include-binding-errors: never
+      include-exception: false
 ticketflow:
+  cors:
+    allowed-origins: []
   orders:
     # How long tickets stay held for an unpaid order
     reservation-ttl: 15m

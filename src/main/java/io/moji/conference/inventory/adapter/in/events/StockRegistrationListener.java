@@ -8,10 +8,10 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class CatalogueEventsListener {
+public class StockRegistrationListener {
   private final RegisterStockUseCase registerStock;
 
-  public CatalogueEventsListener(RegisterStockUseCase registerStock) {
+  public StockRegistrationListener(RegisterStockUseCase registerStock) {
     this.registerStock = registerStock;
   }
 
