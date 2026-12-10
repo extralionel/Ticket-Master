@@ -35,6 +35,40 @@ spring:
     compose:
       # Starts the containers if needed and leaves them running when the app stops
       lifecycle-management: start_only
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        # The type travels in a header. Without a mapping it would be the Java class name
+        # (io.moji...OrderPlaced): our package structure leaking into a PUBLIC contract.
+        # Logical names instead: consumers map them to THEIR OWN classes
+        "[spring.json.type.mapping]": >-
+          orderPlaced:io.moji.conference.orders.api.events.OrderPlaced,
+          orderCancelled:io.moji.conference.orders.api.events.OrderCancelled,
+          orderExpired:io.moji.conference.orders.api.events.OrderExpired,
+          eventCancelled:io.moji.conference.catalogue.api.events.EventCancelled,
+          ticketTypeAdded:io.moji.conference.catalogue.api.events.TicketTypeAdded
+        # Without Kafka, fail in 5 s instead of the default 60 s. The publication stays
+        # pending in event_publication and is sent again later: nothing is lost
+        "[max.block.ms]": 5000
+        "[delivery.timeout.ms]": 10000
+        "[request.timeout.ms]": 5000
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer: a message that can't be deserialized (unknown type, broken
+      # JSON) is reported to the error handler instead of blocking the partition forever
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      # A new consumer group starts from the beginning of the topic, so nothing is missed
+      auto-offset-reset: earliest
+      properties:
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.json.type.mapping]": >-
+          orderPlaced:io.moji.conference.notifications.adapter.in.kafka.message.OrderPlacedMessage,
+          orderCancelled:io.moji.conference.notifications.adapter.in.kafka.message.OrderCancelledMessage,
+          orderExpired:io.moji.conference.notifications.adapter.in.kafka.message.OrderExpiredMessage
+        "[spring.json.trusted.packages]": io.moji.conference.notifications.adapter.in.kafka.message
 management:
   endpoints:
     web:

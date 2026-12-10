@@ -1,0 +1,37 @@
+package io.moji.conference.orders.adapter.out.events;
+
+import io.moji.conference.orders.api.events.OrderCancelled;
+import io.moji.conference.orders.api.events.OrderExpired;
+import io.moji.conference.orders.api.events.OrderPlaced;
+import io.moji.conference.orders.application.port.out.OrderEventPublisher;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+
+/**
+ * Publishes to Spring's event bus inside the transaction. The Event Publication Registry
+ * stores it with the business change; Modulith sends it to Kafka after the commit.
+ */
+@Component
+public class SpringOrderEventPublisher implements OrderEventPublisher {
+
+  private final ApplicationEventPublisher events;
+
+  public SpringOrderEventPublisher(ApplicationEventPublisher events) {
+    this.events = events;
+  }
+
+  @Override
+  public void publish(OrderPlaced event) {
+    events.publishEvent(event);
+  }
+
+  @Override
+  public void publish(OrderCancelled event) {
+    events.publishEvent(event);
+  }
+
+  @Override
+  public void publish(OrderExpired event) {
+    events.publishEvent(event);
+  }
+}

@@ -2,6 +2,8 @@ package io.moji.conference.orders.application.service;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.moji.conference.orders.api.events.OrderCancelled;
+import io.moji.conference.orders.api.events.OrderPlaced;
 import io.moji.conference.orders.application.exception.EventNotOnSaleException;
 import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
@@ -12,6 +14,7 @@ import io.moji.conference.orders.application.port.in.query.GetOrderQuery;
 import io.moji.conference.orders.application.port.in.query.ListOrdersQuery;
 import io.moji.conference.orders.application.port.in.usecase.CancelOrdersForEventUseCase;
 import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
+import io.moji.conference.orders.application.port.out.OrderEventPublisher;
 import io.moji.conference.orders.application.port.out.OrderRepository;
 import io.moji.conference.orders.application.port.out.TicketCatalogue;
 import io.moji.conference.orders.application.port.out.TicketOffer;
@@ -43,7 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService implements PlaceOrderUseCase, GetOrderQuery, ListOrdersQuery, CancelOrdersForEventUseCase {
 
-
+  private final OrderEventPublisher eventPublisher;
   private final OrderRepository repository;
   private final TicketCatalogue catalogue;
   private final TicketReservations reservations;
@@ -52,9 +55,10 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, ListOrder
   private final Counter placeOrderAttempts;
   private final Clock clock;
 
-  public OrderService(OrderRepository repository, TicketCatalogue catalogue,
+  public OrderService(OrderEventPublisher eventPublisher, OrderRepository repository, TicketCatalogue catalogue,
       TicketReservations reservations, Clock clock, MeterRegistry meterRegistry,
       @Value("${ticketflow.orders.reservation-ttl:15m}") Duration reservationTtl) {
+    this.eventPublisher = eventPublisher;
     this.repository = repository;
     this.catalogue = catalogue;
     this.reservations = reservations;
@@ -122,7 +126,12 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, ListOrder
     reservations.reserve(order.getId().value(), quantities, reservedUntil);
     order.reserve(reservedUntil);
 
-    return repository.save(order);
+    Order saved = repository.save(order);
+    // Same transaction: if anything rolls back (including a @Retryable retry), so does this
+    eventPublisher.publish(new OrderPlaced(
+        saved.getId().value(), saved.getEventId(), saved.getBuyerEmail(),
+        saved.total().amount(), reservedUntil, now));
+    return saved;
   }
 
   @Override
@@ -141,6 +150,8 @@ public class OrderService implements PlaceOrderUseCase, GetOrderQuery, ListOrder
       }
 
       repository.save(order);
+      eventPublisher.publish(new OrderCancelled(
+          order.getId().value(), order.getEventId(), order.getBuyerEmail(), reason, now));
     }
 
     return orders.size();
