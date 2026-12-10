@@ -1,25 +1,33 @@
 package io.moji.conference.notifications.adapter.in.kafka;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderCancelledMessage;
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderExpiredMessage;
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderPlacedMessage;
 import io.moji.conference.notifications.application.service.OrderNotifier;
+import java.util.Map;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Headers;
 import org.springframework.stereotype.Component;
 
+
 /**
- * Inbound adapter, like a controller, but fed by Kafka. One listener for the topic; each
- * @KafkaHandler receives one message type (chosen by the type header + our type mapping).
- * groupId: notifications has its own position (offset) in the topic, independent of any
- * other consumer group that reads the same messages.
- * Types we don't map (catalogue's, future ones) fail to deserialize: the
- * ErrorHandlingDeserializer hands them to the error handler, which logs and skips them.
- * Task 5.3 sends them to a Dead Letter Topic instead.
+ * Inbound adapter fed by Kafka. Each @KafkaHandler receives one message type (type header +
+ * our type mapping). Failures are handled by the notifications container factory: blocking
+ * retries, then ticketflow.orders.v1.dlt.
  */
+@Slf4j
 @Component
 @KafkaListener(topics = "ticketflow.orders.v1", groupId = "ticketflow-notifications")
 public class OrderEventsListener {
+
+  /** Set by Debezium from outbox.id. NOT "id": Spring Messaging reserves that header name */
+  private static final String MESSAGE_ID = "messageId";
 
   private final OrderNotifier notifier;
 
@@ -28,18 +36,43 @@ public class OrderEventsListener {
   }
 
   @KafkaHandler
-  void on(OrderPlacedMessage message) {
-    notifier.orderReserved(message.orderId(), message.buyerEmail(), message.total(),
-        message.reservedUntil());
+  void on(OrderPlacedMessage message, @Headers Map<String, Object> headers) {
+    notifier.orderReserved(messageId(headers, "orderPlaced"), message.orderId(),
+        message.buyerEmail(), message.total(), message.reservedUntil());
   }
 
   @KafkaHandler
-  void on(OrderCancelledMessage message) {
-    notifier.orderCancelled(message.orderId(), message.buyerEmail(), message.reason());
+  void on(OrderCancelledMessage message,  @Headers Map<String, Object> headers) {
+    notifier.orderCancelled(messageId(headers, "orderCancelled"),
+        message.orderId(), message.buyerEmail(), message.reason());
   }
 
   @KafkaHandler
-  void on(OrderExpiredMessage message) {
-    notifier.orderExpired(message.orderId(), message.buyerEmail());
+  void on(OrderExpiredMessage message,  @Headers Map<String, Object> headers) {
+    notifier.orderExpired(messageId(headers, "orderExpired"), message.orderId(),
+        message.buyerEmail());
+  }
+
+  /**
+   * The outbox id, if present. Messages published before task 5.2's header change don't have
+   * it: for those we derive a stable id from the record's coordinates. That still deduplicates
+   * redeliveries of THE SAME record (rebalance, offset reset), but not a resend by Debezium
+   * (that's a new record, with a new offset).
+   */
+  private static UUID messageId(Map<String, Object> headers, String type) {
+    // Unknown headers usually arrive as raw bytes; handle String too in case a mapper converts
+    String value = switch (headers.get(MESSAGE_ID)) {
+      case null -> null;
+      case byte[] bytes -> new String(bytes, UTF_8);
+      case String text -> text;
+      case Object other -> other.toString();
+    };
+    String coordinates = headers.get(KafkaHeaders.RECEIVED_TOPIC) + "-"
+        + headers.get(KafkaHeaders.RECEIVED_PARTITION) + "@" + headers.get(KafkaHeaders.OFFSET);
+    // The thread name in the log line shows which of the 3 consumer threads got the partition
+    log.info("Received {} {} (messageId={})", type, coordinates, value);
+    return value != null
+        ? UUID.fromString(value)
+        : UUID.nameUUIDFromBytes(coordinates.getBytes(UTF_8));
   }
 }

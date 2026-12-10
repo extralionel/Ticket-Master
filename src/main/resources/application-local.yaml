@@ -21,5 +21,13 @@ ticketflow:
   inventory:
     locking: OPTIMISTIC
   orders:
+    reservation-ttl: 1m      # see expiry without waiting 15 minutes
+    expiry-interval: PT10S
     outbox-retention: PT10M
     outbox-cleanup-interval: PT1M
+  notifications:
+    simulate:
+      # The first 2 attempts of every email fail → you see the backoff, then success
+      transient-failures: 2
+      # Comma-separated. Check the email of bruno in keycloak/ticketflow-realm.json
+      permanent-failure-for: bruno@example.com

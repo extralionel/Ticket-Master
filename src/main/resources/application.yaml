@@ -37,6 +37,8 @@ spring:
       lifecycle-management: start_only
   kafka:
     bootstrap-servers: localhost:9092
+    listener:
+      concurrency: 3
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
@@ -93,6 +95,9 @@ management:
       include-binding-errors: never
       include-exception: false
 ticketflow:
+  notifications:
+    inbox-retention: P14D
+    inbox-cleanup-interval: PT1H
   cors:
     allowed-origins: []
   orders:

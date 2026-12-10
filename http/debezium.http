@@ -35,7 +35,7 @@ Content-Type: application/json
   "transforms.outbox.table.field.event.id": "id",
   "transforms.outbox.table.field.event.key": "aggregateid",
   "transforms.outbox.table.field.event.payload": "payload",
-  "transforms.outbox.table.fields.additional.placement": "type:header:__TypeId__"
+  "transforms.outbox.table.fields.additional.placement": "type:header:__TypeId__,id:header:messageId"
 }
 
 ### Status: connector and task must both be RUNNING
