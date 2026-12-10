@@ -8,8 +8,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
- * Publishes to Spring's event bus inside the transaction. The Event Publication Registry
- * stores it with the business change; Modulith sends it to Kafka after the commit.
+ * Publishes to Spring's event bus inside the transaction. OrderEventsOutboxWriter listens
+ * synchronously and writes the outbox row in that same transaction; Debezium takes it to Kafka.
+ * Any other in-process listener still receives the event as before.
  */
 @Component
 public class SpringOrderEventPublisher implements OrderEventPublisher {

@@ -1,9 +1,14 @@
+### Orders are BUYER only: {{anaToken}} by default → run http/auth.http first.
+### The buyer (id + email) comes from the token, never from the body.
+### ⚠ The "event cancellation flow" at the END cancels Spring Madrid Summit for good:
+###   run it last, or restart with a fresh DB (docker compose down -v) to repeat everything.
+
 ### Place an order: 2 General + 1 VIP for Spring Madrid Summit (published)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000101",
   "lines": [
     { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 2 },
@@ -13,45 +18,46 @@ Content-Type: application/json
 
 > {% client.global.set("orderId", response.body.id); %}
 
-### Get the order: PENDING, total 447.00, prices copied from the catalogue
+### Get the order: RESERVED, total 447.00, prices copied from the catalogue
 GET http://localhost:8080/api/orders/{{orderId}}
+Authorization: Bearer {{anaToken}}
 
 ### ERROR 409: event in DRAFT (Kubernetes Bilbao Day)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000103",
   "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001031", "quantity": 1 }]
 }
 
 ### ERROR 409: event CANCELLED (Cloud Native Madrid)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000104",
   "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001041", "quantity": 1 }]
 }
 
 ### ERROR 422: ticket type from another event (Java Barcelona's General)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000101",
   "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 1 }]
 }
 
 ### ERROR 422: 7 tickets (domain rule)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000101",
   "lines": [
     { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 4 },
@@ -61,10 +67,10 @@ Content-Type: application/json
 
 ### ERROR 422: two lines for the same ticket type (domain rule)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "ana@example.com",
   "eventId": "01950000-0000-7000-8000-000000000101",
   "lines": [
     { "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 },
@@ -72,49 +78,42 @@ Content-Type: application/json
   ]
 }
 
-### ERROR 400: bad email, quantity 0
+### ERROR 400: quantity 0 and no lines' ticketTypeId (bean validation)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "not-an-email",
   "eventId": "01950000-0000-7000-8000-000000000101",
-  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 0 }]
+  "lines": [{ "ticketTypeId": null, "quantity": 0 }]
 }
 
 ### ERROR 404: order that doesn't exist
 GET http://localhost:8080/api/orders/00000000-0000-7000-8000-000000000000
+Authorization: Bearer {{anaToken}}
 
-### Event cancellation flow: 1) place an order for Spring Madrid Summit
+### Stock: RESERVED, reservedUntil = now + TTL (1 min with the local profile)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "carla@example.com",
-  "eventId": "01950000-0000-7000-8000-000000000101",
-  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }]
-}
-
-> {% client.global.set("orderToCancel", response.body.id); %}
-
-### 2) The organizer cancels the event (catalogue)
-POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101/cancel
-
-### 3) A moment later: the order is CANCELLED ("Event cancelled"), without the catalogue knowing orders exists
-GET http://localhost:8080/api/orders/{{orderToCancel}}
-
-### Stock: an order now comes back RESERVED, with reservedUntil 15 minutes ahead
-POST http://localhost:8080/api/orders
-Content-Type: application/json
-
-{
-  "buyerEmail": "dani@example.com",
   "eventId": "01950000-0000-7000-8000-000000000102",
   "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 2 }]
 }
 
-### Sold-out flow: 1) a ticket type with only 3 tickets (change the name to repeat it)
+> {% client.global.set("expiringOrderId", response.body.id); %}
+
+### …wait ~70s: EXPIRED (ReservationExpiryService) → OrderExpired on Kafka → notification log
+GET http://localhost:8080/api/orders/{{expiringOrderId}}
+Authorization: Bearer {{anaToken}}
+
+### ─── Sold-out flow ───
+
+### 1) olga (organizer of Java Barcelona) adds a ticket type with only 3 tickets
+###    (change the name to repeat it)
 POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000102/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "Workshop", "price": 30.00, "quota": 3 }
@@ -123,35 +122,37 @@ Content-Type: application/json
 
 ### 2) ERROR 409: 4 tickets, only 3 exist. No order is saved, stock unchanged
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "dani@example.com",
   "eventId": "01950000-0000-7000-8000-000000000102",
   "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 4 }]
 }
 
 ### 3) The 3 that exist: 201 RESERVED
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "dani@example.com",
   "eventId": "01950000-0000-7000-8000-000000000102",
   "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 3 }]
 }
 
-### 4) ERROR 409: sold out
+### 4) ERROR 409: sold out (bruno is too late)
 POST http://localhost:8080/api/orders
+Authorization: Bearer {{brunoToken}}
 Content-Type: application/json
 
 {
-  "buyerEmail": "dani@example.com",
   "eventId": "01950000-0000-7000-8000-000000000102",
   "lines": [{ "ticketTypeId": "{{workshopId}}", "quantity": 1 }]
 }
 
-### Ownership: ana places an order (no email in the body: it comes from her token)
+### ─── Ownership (BOLA/IDOR) ───
+
+### ana places an order
 POST http://localhost:8080/api/orders
 Authorization: Bearer {{anaToken}}
 Content-Type: application/json
@@ -174,3 +175,33 @@ Authorization: Bearer {{brunoToken}}
 ### My orders: only ana's, newest first
 GET http://localhost:8080/api/orders?limit=10
 Authorization: Bearer {{anaToken}}
+
+### bruno's orders: only the sold-out attempts that never saved → empty list
+GET http://localhost:8080/api/orders?limit=10
+Authorization: Bearer {{brunoToken}}
+
+### ─── Event cancellation flow (DESTRUCTIVE, keep it last) ───
+
+### 1) bruno places an order for Spring Madrid Summit
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{brunoToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }]
+}
+
+> {% client.global.set("orderToCancel", response.body.id); %}
+
+### 2) ERROR 403: oscar can't cancel olga's event
+POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101/cancel
+Authorization: Bearer {{oscarToken}}
+
+### 3) olga cancels the event (catalogue)
+POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101/cancel
+Authorization: Bearer {{olgaToken}}
+
+### 4) A moment later: CANCELLED ("Event cancelled"), stock released, OrderCancelled on Kafka
+GET http://localhost:8080/api/orders/{{orderToCancel}}
+Authorization: Bearer {{brunoToken}}

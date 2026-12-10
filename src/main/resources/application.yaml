@@ -45,9 +45,6 @@ spring:
         # (io.moji...OrderPlaced): our package structure leaking into a PUBLIC contract.
         # Logical names instead: consumers map them to THEIR OWN classes
         "[spring.json.type.mapping]": >-
-          orderPlaced:io.moji.conference.orders.api.events.OrderPlaced,
-          orderCancelled:io.moji.conference.orders.api.events.OrderCancelled,
-          orderExpired:io.moji.conference.orders.api.events.OrderExpired,
           eventCancelled:io.moji.conference.catalogue.api.events.EventCancelled,
           ticketTypeAdded:io.moji.conference.catalogue.api.events.TicketTypeAdded
         # Without Kafka, fail in 5 s instead of the default 60 s. The publication stays
@@ -99,7 +96,8 @@ ticketflow:
   cors:
     allowed-origins: []
   orders:
-    # How long tickets stay held for an unpaid order
     reservation-ttl: 15m
-    # How often the expiry job looks for overdue reservations (ISO-8601 duration)
     expiry-interval: PT30S
+    # Outbox rows are only kept for debugging: the events already live in the WAL/Kafka
+    outbox-retention: P7D
+    outbox-cleanup-interval: PT1H

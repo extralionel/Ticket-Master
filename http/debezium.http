@@ -1,0 +1,49 @@
+### Kafka Connect is up, and the Postgres connector plugin is installed
+GET http://localhost:8083/connector-plugins
+
+### Create or update the outbox connector (PUT is idempotent: re-run it after any change)
+PUT http://localhost:8083/connectors/ticketflow-outbox/config
+Content-Type: application/json
+
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "plugin.name": "pgoutput",
+
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "ticket",
+  "database.password": "ticket",
+  "database.dbname": "ticket",
+
+  "topic.prefix": "ticketflow-cdc",
+  "table.include.list": "public.outbox",
+  "slot.name": "ticketflow_outbox",
+  "publication.name": "ticketflow_outbox",
+  "publication.autocreate.mode": "filtered",
+
+  "snapshot.mode": "no_data",
+  "skipped.operations": "u,d,t",
+  "tombstones.on.delete": "false",
+
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.route.by.field": "aggregatetype",
+  "transforms.outbox.route.topic.replacement": "ticketflow.${routedByValue}.v1",
+  "transforms.outbox.table.field.event.id": "id",
+  "transforms.outbox.table.field.event.key": "aggregateid",
+  "transforms.outbox.table.field.event.payload": "payload",
+  "transforms.outbox.table.fields.additional.placement": "type:header:__TypeId__"
+}
+
+### Status: connector and task must both be RUNNING
+GET http://localhost:8083/connectors/ticketflow-outbox/status
+
+### Restart connector + failed task (after a crash, a wrong password, etc.)
+POST http://localhost:8083/connectors/ticketflow-outbox/restart?includeTasks=true&onlyFailed=true
+
+### Remove it. ⚠ The replication slot stays in Postgres and keeps holding WAL:
+### SELECT pg_drop_replication_slot('ticketflow_outbox');
+DELETE http://localhost:8083/connectors/ticketflow-outbox

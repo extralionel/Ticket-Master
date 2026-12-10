@@ -1,16 +1,21 @@
+### Writes need {{olgaToken}} (organizer) → run http/auth.http first.
+### Reads (GET) stay anonymous on purpose: they're public.
+
 ### Create a venue
 POST http://localhost:8080/api/venues
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
 
 > {% client.global.set("venueId", response.body.id); %}
 
-### Get the venue
+### Get the venue (public)
 GET http://localhost:8080/api/venues/{{venueId}}
 
-### Create an event in that venue
+### Create an event in that venue (olga becomes its organizer)
 POST http://localhost:8080/api/events
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 {
@@ -24,42 +29,54 @@ Content-Type: application/json
 
 ### ERROR 409: publish without ticket types
 POST http://localhost:8080/api/events/{{eventId}}/publish
+Authorization: Bearer {{olgaToken}}
 
 ### Add General ticket type
 POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "General", "price": 99.00, "quota": 1000 }
 
 ### Add VIP ticket type
 POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "VIP", "price": 249.00, "quota": 100 }
 
-### ERROR 409: repeated ticket type name
+### ERROR 409: repeated ticket type name (case-insensitive)
 POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "vip", "price": 10.00, "quota": 5 }
 
-### Publish
+### ERROR 403: oscar (another organizer) tries to publish olga's event
 POST http://localhost:8080/api/events/{{eventId}}/publish
+Authorization: Bearer {{oscarToken}}
 
-### Get the event: PUBLISHED with 2 ticket types
+### Publish (olga)
+POST http://localhost:8080/api/events/{{eventId}}/publish
+Authorization: Bearer {{olgaToken}}
+
+### Get the event: PUBLISHED with 2 ticket types (public)
 GET http://localhost:8080/api/events/{{eventId}}
 
-### Cancel
+### Cancel (olga) → EventCancelled goes to ticketflow.catalogue.v1
 POST http://localhost:8080/api/events/{{eventId}}/cancel
+Authorization: Bearer {{olgaToken}}
 
 ### ERROR 409: add a ticket type to a cancelled event
 POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "Late", "price": 50.00, "quota": 10 }
 
 ### ERROR 404: venue does not exist
 POST http://localhost:8080/api/events
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 {
@@ -70,9 +87,19 @@ Content-Type: application/json
 
 ### ERROR 400: invalid fields
 POST http://localhost:8080/api/events/{{eventId}}/ticket-types
+Authorization: Bearer {{olgaToken}}
 Content-Type: application/json
 
 { "name": "", "price": -5, "quota": 0 }
+
+### ERROR 403: oscar adds a ticket type to olga's DRAFT event (Kubernetes Bilbao Day)
+POST http://localhost:8080/api/events/01950000-0000-7000-8000-000000000103/ticket-types
+Authorization: Bearer {{oscarToken}}
+Content-Type: application/json
+
+{ "name": "Sneaky", "price": 1.00, "quota": 1 }
+
+### ─── Public reads ───
 
 ### Sample data event (from R__sample_data.sql)
 GET http://localhost:8080/api/events/01950000-0000-7000-8000-000000000101
@@ -101,5 +128,12 @@ GET http://localhost:8080/api/events?sort=description
 ### ERROR 400: from after to
 GET http://localhost:8080/api/events?from=2027-12-01T00:00:00Z&to=2027-01-01T00:00:00Z
 
-### Cancel upcoming events in Test Arena (N+1 measurement)
+### ─── Admin ───
+
+### ERROR 403: an organizer can't run the bulk cancel
 POST http://localhost:8080/api/venues/01950000-0000-7000-8000-000000000004/cancel-upcoming-events
+Authorization: Bearer {{olgaToken}}
+
+### Cancel upcoming events in Test Arena (N+1 measurement), admin only
+POST http://localhost:8080/api/venues/01950000-0000-7000-8000-000000000004/cancel-upcoming-events
+Authorization: Bearer {{adminToken}}

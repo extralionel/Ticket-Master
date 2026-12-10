@@ -2,7 +2,7 @@ name: ticket-master
 services:
   keycloak:
     image: 'quay.io/keycloak/keycloak:26.8.2'
-    command: [ "start-dev", "--import-realm" ]
+    command: [ "postgres", "-c" ]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
@@ -27,7 +27,7 @@ services:
       # Postgres 18 keeps its data under /var/lib/postgresql (not .../data like older versions)
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket"]
+      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket", "wal_level=logical" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -38,6 +38,10 @@ services:
       # and that address must be reachable from your machine as-is
       - "9092:9092"
     environment:
+      KAFKA_CLUSTERS_0_NAME: ticketflow
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
       # One node acting as broker and controller (KRaft: no ZooKeeper)
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -68,5 +72,27 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     depends_on:
       - kafka
+  connect:
+    # Kafka Connect + Debezium connectors. Reads the outbox table from the Postgres WAL and
+    # writes to Kafka: publishing no longer depends on the Spring Boot app being alive.
+    # Pin the minor version; bump to the latest stable 3.x if this tag doesn't exist
+    image: 'quay.io/debezium/connect:3.6'
+    labels:
+      # Spring Boot doesn't talk to Connect: don't wait for it, don't create a connection
+      org.springframework.boot.ignore: true
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      # Connect workers with the same GROUP_ID form one cluster and share connectors
+      GROUP_ID: ticketflow-connect
+      # Connect stores its state IN Kafka: connector configs, source offsets
+      # (the WAL position already sent) and statuses
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+    depends_on:
+      - kafka
+      - postgres
 volumes:
   postgres_data:

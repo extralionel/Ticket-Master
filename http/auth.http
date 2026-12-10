@@ -1,4 +1,6 @@
-### Token for ana (buyer). DEV ONLY: password grant
+### ─── Tokens (DEV ONLY: password grant). Run this block first. ───
+
+### ana (buyer)
 POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
@@ -6,7 +8,15 @@ grant_type=password&client_id=ticketflow-api&username=ana&password=ana
 
 > {% client.global.set("anaToken", response.body.access_token); %}
 
-### Token for olga (organizer)
+### bruno (second buyer)
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=bruno&password=bruno
+
+> {% client.global.set("brunoToken", response.body.access_token); %}
+
+### olga (organizer, owns the sample events)
 POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
@@ -14,7 +24,15 @@ grant_type=password&client_id=ticketflow-api&username=olga&password=olga
 
 > {% client.global.set("olgaToken", response.body.access_token); %}
 
-### Token for admin
+### oscar (second organizer, owns nothing)
+POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=ticketflow-api&username=oscar&password=oscar
+
+> {% client.global.set("oscarToken", response.body.access_token); %}
+
+### admin
 POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
@@ -22,7 +40,9 @@ grant_type=password&client_id=ticketflow-api&username=admin&password=admin
 
 > {% client.global.set("adminToken", response.body.access_token); %}
 
-### Security checks: anonymous read is public (200)
+### ─── Security checks ───
+
+### Anonymous read is public: 200
 GET http://localhost:8080/api/events
 
 ### Anonymous write: 401 + WWW-Authenticate: Bearer
@@ -45,29 +65,31 @@ Content-Type: application/json
 
 { "name": "Kursaal", "city": "San Sebastian", "capacity": 1800 }
 
+### Organizer placing an order: 403 (orders are BUYER only)
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{olgaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000101",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001011", "quantity": 1 }]
+}
+
 ### Tampered token: 401 with error="invalid_token"
-GET http://localhost:8080/api/orders/00000000-0000-7000-8000-000000000000
+GET http://localhost:8080/api/orders?limit=10
 Authorization: Bearer {{anaToken}}x
 
-### Actuator: health public, metrics admin only
+### Actuator: health is public
 GET http://localhost:8080/actuator/health
 
-###
+### Actuator: metrics as a buyer: 403
+GET http://localhost:8080/actuator/metrics
+Authorization: Bearer {{anaToken}}
+
+### Actuator: metrics as admin: 200
 GET http://localhost:8080/actuator/metrics
 Authorization: Bearer {{adminToken}}
 
-### Token for bruno (second buyer)
-POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=password&client_id=ticketflow-api&username=bruno&password=bruno
-
-> {% client.global.set("brunoToken", response.body.access_token); %}
-
-### Token for oscar (second organizer)
-POST http://localhost:8180/realms/ticketflow/protocol/openid-connect/token
-Content-Type: application/x-www-form-urlencoded
-
-grant_type=password&client_id=ticketflow-api&username=oscar&password=oscar
-
-> {% client.global.set("oscarToken", response.body.access_token); %}
+### Actuator: modulith as admin: 200
+GET http://localhost:8080/actuator/modulith
+Authorization: Bearer {{adminToken}}
