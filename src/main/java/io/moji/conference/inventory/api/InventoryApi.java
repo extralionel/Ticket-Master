@@ -20,4 +20,10 @@ public interface InventoryApi {
    * Idempotent: releasing an order with no reservations left does nothing.
    */
   void release(UUID orderId);
+
+  /**
+   * The order was paid: its held tickets become sold (reserved → sold) and its reservations
+   * are deleted. Idempotent: confirming an order with no reservations left does nothing.
+   */
+  void confirm(UUID orderId);
 }

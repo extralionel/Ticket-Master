@@ -1,8 +1,10 @@
 package io.moji.conference.orders.adapter.out.outbox;
 
 import io.moji.conference.orders.api.events.OrderCancelled;
+import io.moji.conference.orders.api.events.OrderConfirmed;
 import io.moji.conference.orders.api.events.OrderExpired;
 import io.moji.conference.orders.api.events.OrderPlaced;
+import io.moji.conference.orders.api.events.PaymentRequested;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
@@ -54,6 +56,18 @@ public class OrderEventsOutboxWriter {
   @Transactional(propagation = Propagation.MANDATORY)
   public void on(OrderExpired event) {
     write(event.orderId(), "orderExpired", event, event.occurredAt());
+  }
+
+  @EventListener
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void on(PaymentRequested event) {
+    write(event.orderId(), "paymentRequested", event, event.occurredAt());
+  }
+
+  @EventListener
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void on(OrderConfirmed event) {
+    write(event.orderId(), "orderConfirmed", event, event.occurredAt());
   }
 
   private void write(UUID orderId, String type, Object event, Instant occurredAt) {

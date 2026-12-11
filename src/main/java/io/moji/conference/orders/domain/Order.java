@@ -1,5 +1,6 @@
 package io.moji.conference.orders.domain;
 
+import io.moji.conference.orders.domain.OrderStatus.AwaitingPayment;
 import io.moji.conference.orders.domain.OrderStatus.Cancelled;
 import io.moji.conference.orders.domain.OrderStatus.Confirmed;
 import io.moji.conference.orders.domain.OrderStatus.Expired;
@@ -7,6 +8,7 @@ import io.moji.conference.orders.domain.OrderStatus.Paid;
 import io.moji.conference.orders.domain.OrderStatus.Pending;
 import io.moji.conference.orders.domain.OrderStatus.Reserved;
 import io.moji.conference.orders.domain.exception.OrderException;
+import io.moji.conference.orders.domain.exception.OrderStateException;
 import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
 import io.moji.conference.orders.domain.model.Money;
@@ -41,14 +43,17 @@ public class Order {
     this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
   }
 
-  /** A new order always starts as Pending. */
-  public static Order place(BuyerId buyerId, String buyerEmail, UUID eventId, List<OrderLine> lines, Instant now) {
-    return new Order(OrderId.newId(),buyerId, buyerEmail, eventId, lines, new Pending(), now);
+  /**
+   * A new order always starts as Pending.
+   */
+  public static Order place(BuyerId buyerId, String buyerEmail, UUID eventId, List<OrderLine> lines,
+      Instant now) {
+    return new Order(OrderId.newId(), buyerId, buyerEmail, eventId, lines, new Pending(), now);
   }
 
   public static Order reconstitute(OrderId id, BuyerId buyerId, String buyerEmail, UUID eventId,
       List<OrderLine> lines, OrderStatus status, Instant createdAt) {
-    return new Order(id,buyerId, buyerEmail, eventId, lines, status, createdAt);
+    return new Order(id, buyerId, buyerEmail, eventId, lines, status, createdAt);
   }
 
   public boolean isOwnedBy(BuyerId candidate) {
@@ -62,29 +67,48 @@ public class Order {
   public void reserve(Instant reservedUntil) {
     status = switch (status) {
       case Pending _ -> new Reserved(reservedUntil);
-      case Reserved _, Paid _, Confirmed _, Cancelled _, Expired _ -> throw illegal("reserve");
+      case Reserved _, AwaitingPayment _, Paid _, Confirmed _, Cancelled _, Expired _ ->
+          throw illegal("reserve");
     };
   }
 
-  public void pay(String paymentReference, Instant now) {
+  /**
+   * Start of the payment SAGA: only while the reservation is still valid.
+   */
+  public void requestPayment(Instant now) {
     status = switch (status) {
       case Reserved r when now.isAfter(r.reservedUntil()) ->
-          throw new OrderException("Reservation expired at " + r.reservedUntil());
-      case Reserved _ -> new Paid(paymentReference, now);
-      case Pending _, Paid _, Confirmed _, Cancelled _, Expired _ -> throw illegal("pay");
+          throw new OrderStateException("Reservation expired at " + r.reservedUntil());
+      case Reserved r -> new AwaitingPayment(r.reservedUntil(), now);
+      case Pending _, AwaitingPayment _, Paid _, Confirmed _, Cancelled _, Expired _ ->
+          throw illegal("request payment for");
+    };
+  }
+
+  /**
+   * No reservedUntil check here: the reservation was valid when the buyer paid, and the semantic
+   * lock (AwaitingPayment) has protected it since. Checking it again would cancel an order the
+   * buyer has already been charged for, just because the gateway was slow.
+   */
+  public void pay(String paymentReference, Instant now) {
+    status = switch (status) {
+      case AwaitingPayment _ -> new Paid(paymentReference, now);
+      case Pending _, Reserved _, Paid _, Confirmed _, Cancelled _, Expired _ ->
+          throw illegal("pay");
     };
   }
 
   public void confirm(Instant now) {
     status = switch (status) {
       case Paid p -> new Confirmed(p.paymentReference(), now);
-      case Pending _, Reserved _, Confirmed _, Cancelled _, Expired _ -> throw illegal("confirm");
+      case Pending _, Reserved _, AwaitingPayment _, Confirmed _, Cancelled _, Expired _ ->
+          throw illegal("confirm");
     };
   }
 
   public void cancel(String reason, Instant now) {
     status = switch (status) {
-      case Pending _, Reserved _ -> new Cancelled(reason, now);
+      case Pending _, Reserved _, AwaitingPayment _ -> new Cancelled(reason, now);
       case Paid _, Confirmed _, Cancelled _, Expired _ -> throw illegal("cancel");
     };
   }
@@ -92,15 +116,16 @@ public class Order {
   public void expire(Instant now) {
     status = switch (status) {
       case Reserved r when now.isAfter(r.reservedUntil()) -> new Expired(now);
-      case Reserved r -> throw new OrderException("Reservation is valid until " + r.reservedUntil());
-      case Pending _, Paid _, Confirmed _, Cancelled _, Expired _ -> throw illegal("expire");
+      case Reserved r -> throw new OrderStateException("Reservation is valid until " + r.reservedUntil());
+      case Pending _, AwaitingPayment _, Paid _, Confirmed _, Cancelled _, Expired _ ->
+          throw illegal("expire");
     };
   }
 
   public boolean isFinal() {
     return switch (status) {
       case Confirmed _, Cancelled _, Expired _ -> true;
-      case Pending _, Reserved _, Paid _ -> false;
+      case Pending _, Reserved _, AwaitingPayment _, Paid _ -> false;
     };
   }
 
@@ -112,8 +137,8 @@ public class Order {
     return lines.stream().mapToInt(line -> line.quantity().value()).sum();
   }
 
-  private OrderException illegal(String action) {
-    return new OrderException(
+  private OrderStateException illegal(String action) {
+    return new OrderStateException(
         "Cannot " + action + " an order in state " + status.getClass().getSimpleName());
   }
 

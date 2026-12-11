@@ -30,4 +30,9 @@ public class InventoryReservationAdapter implements TicketReservations {
   public void release(UUID orderId) {
     inventory.release(orderId);
   }
+
+  @Override
+  public void confirm(UUID orderId) {
+    inventory.confirm(orderId);
+  }
 }

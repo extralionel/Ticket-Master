@@ -33,4 +33,11 @@ public interface SpringDataTicketStockRepository extends JpaRepository<TicketSto
       + "WHERE TS.ticketTypeId = :ticketTypeId AND TS.reserved >= :quantity")
   int tryRelease(UUID ticketTypeId, int quantity);
 
+  // reserved → sold in one statement. reserved + sold doesn't change, so the quota CHECK holds
+  @Modifying(flushAutomatically = true)
+  @Query("UPDATE VERSIONED TicketStockEntity TS SET TS.reserved = TS.reserved - :quantity, "
+      + "TS.sold = TS.sold + :quantity "
+      + "WHERE TS.ticketTypeId = :ticketTypeId AND TS.reserved >= :quantity")
+  int tryMarkSold(UUID ticketTypeId, int quantity);
+
 }

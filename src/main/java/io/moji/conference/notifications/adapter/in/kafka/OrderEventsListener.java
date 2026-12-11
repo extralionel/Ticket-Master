@@ -1,17 +1,15 @@
 package io.moji.conference.notifications.adapter.in.kafka;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderCancelledMessage;
+import io.moji.conference.notifications.adapter.in.kafka.message.OrderConfirmedMessage;
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderExpiredMessage;
 import io.moji.conference.notifications.adapter.in.kafka.message.OrderPlacedMessage;
 import io.moji.conference.notifications.application.service.OrderNotifier;
+import io.moji.conference.shared.kafka.MessageIds;
 import java.util.Map;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Headers;
 import org.springframework.stereotype.Component;
 
@@ -37,20 +35,26 @@ public class OrderEventsListener {
 
   @KafkaHandler
   void on(OrderPlacedMessage message, @Headers Map<String, Object> headers) {
-    notifier.orderReserved(messageId(headers, "orderPlaced"), message.orderId(),
+    notifier.orderReserved(MessageIds.from(headers),  message.orderId(),
         message.buyerEmail(), message.total(), message.reservedUntil());
   }
 
   @KafkaHandler
   void on(OrderCancelledMessage message,  @Headers Map<String, Object> headers) {
-    notifier.orderCancelled(messageId(headers, "orderCancelled"),
+    notifier.orderCancelled(MessageIds.from(headers),
         message.orderId(), message.buyerEmail(), message.reason());
   }
 
   @KafkaHandler
   void on(OrderExpiredMessage message,  @Headers Map<String, Object> headers) {
-    notifier.orderExpired(messageId(headers, "orderExpired"), message.orderId(),
+    notifier.orderExpired(MessageIds.from(headers), message.orderId(),
         message.buyerEmail());
+  }
+
+  @KafkaHandler
+  void on(OrderConfirmedMessage message, @Headers Map<String, Object> headers) {
+    notifier.orderConfirmed(MessageIds.from(headers), message.orderId(), message.buyerEmail(),
+        message.paymentReference());
   }
 
   /**
@@ -59,6 +63,8 @@ public class OrderEventsListener {
    * redeliveries of THE SAME record (rebalance, offset reset), but not a resend by Debezium
    * (that's a new record, with a new offset).
    */
+
+  /*
   private static UUID messageId(Map<String, Object> headers, String type) {
     // Unknown headers usually arrive as raw bytes; handle String too in case a mapper converts
     String value = switch (headers.get(MESSAGE_ID)) {
@@ -74,5 +80,5 @@ public class OrderEventsListener {
     return value != null
         ? UUID.fromString(value)
         : UUID.nameUUIDFromBytes(coordinates.getBytes(UTF_8));
-  }
+  }*/
 }

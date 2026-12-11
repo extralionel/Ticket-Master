@@ -5,6 +5,7 @@ import io.moji.conference.orders.application.exception.NotEnoughTicketsException
 import io.moji.conference.orders.application.exception.OrderNotFoundException;
 import io.moji.conference.orders.application.exception.TicketTypeNotAvailableException;
 import io.moji.conference.orders.domain.exception.OrderException;
+import io.moji.conference.orders.domain.exception.OrderStateException;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(0)
 @RestControllerAdvice(basePackages = "io.moji.conference.orders")
 public class OrderExceptionHandler {
+
+  // 409: the order's current state doesn't allow it (pay twice, pay an expired reservation)
+  @ExceptionHandler(OrderStateException.class)
+  ProblemDetail handleOrderState(OrderStateException ex) {
+    return problem(HttpStatus.CONFLICT, "Invalid order state", ex);
+  }
 
   // 404: the order does not exist
   @ExceptionHandler(OrderNotFoundException.class)

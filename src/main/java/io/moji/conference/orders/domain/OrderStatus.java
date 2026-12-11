@@ -17,6 +17,18 @@ public sealed interface OrderStatus {
     }
   }
 
+  /**
+   * Semantic lock: a payment SAGA is in flight. Keeps the reservation's end (valid when the
+   * buyer paid) and when payment was requested. The expiry job ignores this state on purpose.
+   */
+  record AwaitingPayment(Instant reservedUntil, Instant requestedAt) implements OrderStatus {
+
+    public AwaitingPayment {
+      Objects.requireNonNull(reservedUntil, "reservedUntil must not be null");
+      Objects.requireNonNull(requestedAt, "requestedAt must not be null");
+    }
+  }
+
   record Paid(String paymentReference, Instant paidAt) implements OrderStatus {
 
     public Paid {

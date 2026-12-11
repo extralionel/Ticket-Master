@@ -61,6 +61,18 @@ public class InventoryService implements InventoryApi, RegisterStockUseCase {
     reservations.deleteByOrderId(orderId);
   }
 
+  @Override
+  public void confirm(UUID orderId) {
+    List<StockReservation> held = reservations.lockByOrderId(orderId);
+    for (StockReservation reservation : held) {
+      if (!stocks.tryMarkSold(reservation.ticketTypeId(), reservation.quantity())) {
+        throw new IllegalStateException("Stock for " + reservation.ticketTypeId()
+            + " has fewer reserved tickets than order " + orderId + " holds");
+      }
+    }
+    reservations.deleteByOrderId(orderId);
+  }
+
   /**
    * ATOMIC: the database checks and writes in one statement, serialized per row.
    * No reads, no retries. The "enough tickets" rule now lives in SQL, not in TicketStock.

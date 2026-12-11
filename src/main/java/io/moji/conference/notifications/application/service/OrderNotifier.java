@@ -32,6 +32,15 @@ public class OrderNotifier {
         "Order " + orderId + ": " + total + " EUR. Complete the payment before " + reservedUntil + ".");
   }
 
+  @Transactional
+  public void orderConfirmed(UUID messageId, UUID orderId, String to, String paymentReference) {
+    if (isDuplicate(messageId)) {
+      return;
+    }
+    email.send(to, "Your tickets are confirmed",
+        "Order " + orderId + " is paid (payment " + paymentReference + "). Enjoy the event!");
+  }
+
   public void orderCancelled(UUID messageId, UUID orderId, String to, String reason) {
     if (isDuplicate(messageId)) {
       return;

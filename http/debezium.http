@@ -16,7 +16,7 @@ Content-Type: application/json
   "database.dbname": "ticket",
 
   "topic.prefix": "ticketflow-cdc",
-  "table.include.list": "public.outbox",
+  "table.include.list": "public.outbox,public.payments_outbox",
   "slot.name": "ticketflow_outbox",
   "publication.name": "ticketflow_outbox",
   "publication.autocreate.mode": "filtered",

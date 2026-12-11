@@ -15,4 +15,7 @@ public interface TicketReservations {
 
   /** Returns the order's tickets to stock. Idempotent. */
   void release(UUID orderId);
+
+  /** The order's held tickets become sold. Idempotent. */
+  void confirm(UUID orderId);
 }

@@ -1,0 +1,119 @@
+### Payment SAGA (task 6.1). Run http/auth.http first.
+### Each flow places a fresh order on Java Barcelona Conf (…0102) so they don't interfere.
+
+### ─── Happy path: tok_visa ───
+
+### 1) Place an order
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 2 }]
+}
+
+> {% client.global.set("paidOrderId", response.body.id); %}
+
+### 2) Pay: 202 Accepted, status AWAITING_PAYMENT, Location → the order
+POST http://localhost:8080/api/orders/{{paidOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_visa" }
+
+### 3) A moment later: CONFIRMED (emails: reserved, confirmed)
+GET http://localhost:8080/api/orders/{{paidOrderId}}
+Authorization: Bearer {{anaToken}}
+
+### ERROR 409: pay again
+POST http://localhost:8080/api/orders/{{paidOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_visa" }
+
+### ERROR 404: bruno pays ana's order
+POST http://localhost:8080/api/orders/{{paidOrderId}}/payment
+Authorization: Bearer {{brunoToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_visa" }
+
+### ERROR 400: not a token
+POST http://localhost:8080/api/orders/{{paidOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "4111111111111111" }
+
+### ─── Declined: tok_declined ───
+
+### 1) Place an order
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 1 }]
+}
+
+> {% client.global.set("declinedOrderId", response.body.id); %}
+
+### 2) Pay with a card that gets declined
+POST http://localhost:8080/api/orders/{{declinedOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_declined" }
+
+### 3) CANCELLED "Payment declined: Card declined by issuer", tickets back in stock
+GET http://localhost:8080/api/orders/{{declinedOrderId}}
+Authorization: Bearer {{anaToken}}
+
+### ─── Flaky gateway: tok_flaky ───
+
+### 1) Place an order
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 1 }]
+}
+
+> {% client.global.set("flakyOrderId", response.body.id); %}
+
+### 2) Pay: the payments log shows 2 failed deliveries (1s, 2s), then ONE charge
+POST http://localhost:8080/api/orders/{{flakyOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_flaky" }
+
+### 3) After ~3 s: CONFIRMED
+GET http://localhost:8080/api/orders/{{flakyOrderId}}
+Authorization: Bearer {{anaToken}}
+
+### ─── Too late ───
+
+### 1) Place an order, then wait > 1 min (local TTL) WITHOUT paying, and before the expiry job runs…
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "eventId": "01950000-0000-7000-8000-000000000102",
+  "lines": [{ "ticketTypeId": "01950000-0000-7000-8000-000000001021", "quantity": 1 }]
+}
+
+> {% client.global.set("lateOrderId", response.body.id); %}
+
+### 2) ERROR 409: reservation expired (or "Cannot request payment for an order in state Expired")
+POST http://localhost:8080/api/orders/{{lateOrderId}}/payment
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "cardToken": "tok_visa" }

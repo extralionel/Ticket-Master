@@ -1,10 +1,14 @@
 package io.moji.conference.orders.adapter.in.web;
 
 import io.moji.conference.orders.adapter.in.web.dto.OrderResponse;
+import io.moji.conference.orders.adapter.in.web.dto.PayOrderRequest;
 import io.moji.conference.orders.adapter.in.web.dto.PlaceOrderRequest;
+import io.moji.conference.orders.application.port.in.command.Actor;
+import io.moji.conference.orders.application.port.in.command.RequestPaymentCommand;
 import io.moji.conference.orders.application.port.in.query.GetOrderQuery;
 import io.moji.conference.orders.application.port.in.query.ListOrdersQuery;
 import io.moji.conference.orders.application.port.in.usecase.PlaceOrderUseCase;
+import io.moji.conference.orders.application.port.in.usecase.RequestPaymentUseCase;
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.id.BuyerId;
 import io.moji.conference.orders.domain.id.OrderId;
@@ -30,12 +34,14 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class OrderController {
   private static final int MAX_LIST_SIZE = 100;
 
+  private final RequestPaymentUseCase requestPayment;
   private final PlaceOrderUseCase placeOrderUseCase;
   private final GetOrderQuery getOrderQuery;
   private final ListOrdersQuery listOrdersQuery;
 
-  public OrderController(PlaceOrderUseCase placeOrderUseCase, GetOrderQuery getOrderQuery,
-      ListOrdersQuery listOrdersQuery) {
+  public OrderController(RequestPaymentUseCase requestPayment, PlaceOrderUseCase placeOrderUseCase,
+      GetOrderQuery getOrderQuery, ListOrdersQuery listOrdersQuery) {
+    this.requestPayment = requestPayment;
     this.placeOrderUseCase = placeOrderUseCase;
     this.getOrderQuery = getOrderQuery;
     this.listOrdersQuery = listOrdersQuery;
@@ -54,6 +60,22 @@ public class OrderController {
     Order order = placeOrderUseCase.placeOrder(request.toCommand(buyer, Actors.email(authentication)));
     URI location = builder.path("/api/orders/{id}").buildAndExpand(order.getId().value()).toUri();
     return ResponseEntity.created(location).body(OrderResponse.from(order));
+  }
+
+  /**
+   * 202 Accepted: the payment is requested, not done. The result arrives asynchronously;
+   * the client follows Location (GET the order) until CONFIRMED or CANCELLED.
+   */
+  @PostMapping("/{id}/payment")
+  public ResponseEntity<OrderResponse> pay(@PathVariable UUID id, @Valid @RequestBody
+      PayOrderRequest request, JwtAuthenticationToken authentication, UriComponentsBuilder builder) {
+    Order order = requestPayment.requestPayment(new RequestPaymentCommand(
+        new OrderId(id), Actors.from(authentication), request.cardToken()));
+    URI location = builder.path("/api/orders/{id}").buildAndExpand(id).toUri();
+
+    return ResponseEntity.accepted()
+        .location(location)
+        .body(OrderResponse.from(order));
   }
 
   @GetMapping

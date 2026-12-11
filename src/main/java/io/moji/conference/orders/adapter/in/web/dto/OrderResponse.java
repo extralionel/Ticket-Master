@@ -45,6 +45,7 @@ public record OrderResponse(
     return switch (status) {
       case OrderStatus.Pending _ -> "PENDING";
       case OrderStatus.Reserved _ -> "RESERVED";
+      case OrderStatus.AwaitingPayment _ -> "AWAITING_PAYMENT";
       case OrderStatus.Paid _ -> "PAID";
       case OrderStatus.Confirmed _ -> "CONFIRMED";
       case OrderStatus.Cancelled _ -> "CANCELLED";
@@ -52,8 +53,13 @@ public record OrderResponse(
     };
   }
 
-  // Only a Reserved order has an expiry; null otherwise (omitted from the JSON if you configure it)
+  // The tickets are held until this instant while the order is reserved or being paid
   private static Instant reservedUntil(OrderStatus status) {
-    return status instanceof OrderStatus.Reserved(Instant until) ? until : null;
+    return switch (status) {
+      case OrderStatus.Reserved r -> r.reservedUntil();
+      case OrderStatus.AwaitingPayment a -> a.reservedUntil();
+      case OrderStatus.Pending _, OrderStatus.Paid _, OrderStatus.Confirmed _,
+           OrderStatus.Cancelled _, OrderStatus.Expired _ -> null;
+    };
   }
 }

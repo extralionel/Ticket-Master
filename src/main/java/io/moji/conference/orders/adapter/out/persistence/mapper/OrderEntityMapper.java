@@ -5,6 +5,7 @@ import io.moji.conference.orders.adapter.out.persistence.entity.OrderLineEmbedda
 import io.moji.conference.orders.domain.Order;
 import io.moji.conference.orders.domain.OrderLine;
 import io.moji.conference.orders.domain.OrderStatus;
+import io.moji.conference.orders.domain.OrderStatus.AwaitingPayment;
 import io.moji.conference.orders.domain.OrderStatus.Cancelled;
 import io.moji.conference.orders.domain.OrderStatus.Confirmed;
 import io.moji.conference.orders.domain.OrderStatus.Expired;
@@ -72,6 +73,7 @@ public final class OrderEntityMapper {
       case Pending _ -> new StateColumns("PENDING", null, null, null, null);
       case Reserved r -> new StateColumns("RESERVED", r.reservedUntil(), null, null, null);
       case Paid p -> new StateColumns("PAID", null, p.paymentReference(), null, p.paidAt());
+      case AwaitingPayment a -> new StateColumns("AWAITING_PAYMENT", a.reservedUntil(), null, null, a.requestedAt());
       case Confirmed c ->
           new StateColumns("CONFIRMED", null, c.paymentReference(), null, c.confirmedAt());
       case Cancelled c -> new StateColumns("CANCELLED", null, null, c.reason(), c.cancelledAt());
@@ -85,6 +87,7 @@ public final class OrderEntityMapper {
     return switch (entity.getStatus()) {
       case "PENDING" -> new Pending();
       case "RESERVED" -> new Reserved(entity.getReservedUntil());
+      case "AWAITING_PAYMENT" -> new AwaitingPayment(entity.getReservedUntil(), entity.getStatusChangedAt());
       case "PAID" -> new Paid(entity.getPaymentReference(), entity.getStatusChangedAt());
       case "CONFIRMED" -> new Confirmed(entity.getPaymentReference(), entity.getStatusChangedAt());
       case "CANCELLED" ->

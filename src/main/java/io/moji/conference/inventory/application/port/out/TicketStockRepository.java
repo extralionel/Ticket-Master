@@ -21,4 +21,7 @@ public interface TicketStockRepository {
 
   /** Atomically returns tickets to stock. False if the counter is lower than the quantity. */
   boolean tryRelease(UUID ticketTypeId, int quantity);
+
+  /** Atomically moves tickets from reserved to sold. False if reserved is lower than quantity. */
+  boolean tryMarkSold(UUID ticketTypeId, int quantity);
 }

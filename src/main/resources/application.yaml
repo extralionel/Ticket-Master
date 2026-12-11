@@ -61,13 +61,6 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       # A new consumer group starts from the beginning of the topic, so nothing is missed
       auto-offset-reset: earliest
-      properties:
-        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-        "[spring.json.type.mapping]": >-
-          orderPlaced:io.moji.conference.notifications.adapter.in.kafka.message.OrderPlacedMessage,
-          orderCancelled:io.moji.conference.notifications.adapter.in.kafka.message.OrderCancelledMessage,
-          orderExpired:io.moji.conference.notifications.adapter.in.kafka.message.OrderExpiredMessage
-        "[spring.json.trusted.packages]": io.moji.conference.notifications.adapter.in.kafka.message
 management:
   endpoints:
     web:

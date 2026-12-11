@@ -1,8 +1,10 @@
 package io.moji.conference.orders.adapter.out.events;
 
 import io.moji.conference.orders.api.events.OrderCancelled;
+import io.moji.conference.orders.api.events.OrderConfirmed;
 import io.moji.conference.orders.api.events.OrderExpired;
 import io.moji.conference.orders.api.events.OrderPlaced;
+import io.moji.conference.orders.api.events.PaymentRequested;
 import io.moji.conference.orders.application.port.out.OrderEventPublisher;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -33,6 +35,16 @@ public class SpringOrderEventPublisher implements OrderEventPublisher {
 
   @Override
   public void publish(OrderExpired event) {
+    events.publishEvent(event);
+  }
+
+  @Override
+  public void publish(PaymentRequested event) {
+    events.publishEvent(event);
+  }
+
+  @Override
+  public void publish(OrderConfirmed event) {
     events.publishEvent(event);
   }
 }
